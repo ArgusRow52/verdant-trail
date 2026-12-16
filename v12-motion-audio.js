@@ -1,0 +1,30 @@
+/* v1.2 - attack animation clips and layered synthesis */
+Object.assign(clips,{charge:8,pounce:8,sweep:8});
+const attackMotion={'Thunderbolt':'charge','Electro Ball':'charge','Quick Attack':'pounce','Iron Tail':'sweep','Shadow Ball':'charge','Lick':'pounce','Dark Pulse':'charge','Night Shade':'charge','Play Rough':'pounce','Shadow Claw':'sweep','Shadow Sneak':'pounce','Slash':'sweep','Moonblast':'charge','Swift':'sweep','Dazzling Gleam':'charge','Psychic':'charge','Aura Sphere':'charge','Sludge Bomb':'charge','Will-O-Wisp':'charge','Hypnosis':'charge','Confuse Ray':'sweep','Ember Fang':'pounce','Ashen Pulse':'charge','Shadow Step':'pounce','Cinder Ward':'charge','Soul Rend':'sweep','Event Horizon':'charge','Null Eclipse':'charge','Origin Collapse':'charge','Genesis of Ash':'charge',"Nocturne's End":'charge','Volt Cataclysm':'charge','Phantom Eclipse':'charge','Dream Nova':'charge','Astral Rupture':'charge'};
+for(const id of ['pikachu','gengar','mimikyu','sylveon',DEV_ID])for(const v of ['front','back'])for(const k of ['charge','pounce','sweep'])for(let i=0;i<8;i++){let im=new Image();im.src='sprites/'+id+'-'+v+'-'+k+'-'+i+'.png';frames[id+'-'+v+'-'+k+'-'+i]=im}
+function motionOffset(k,f,v){let dir=v==='back'?1:-1,hop=Math.sin(Math.PI*f),rush=smooth(.13,.50,f)-smooth(.61,.96,f);if(k==='pounce')return [dir*95*rush,-29*hop];if(k==='sweep')return [dir*51*rush,-12*hop];if(k==='charge')return [-dir*10*Math.sin(f*Math.PI*2),-4*hop];if(k==='dash')return [dir*65*hop**3,-15*hop];return [0,0]}
+let enhancedSfx=true;
+function audio12(){let A=window.AudioContext||window.webkitAudioContext;if(!A)return null;let a=sound.a||(sound.a=new A());if(a.state==='suspended')a.resume().catch(()=>{});return a}
+function tone12(a,at,dur,f1,f2,vol=.06,shape='sine'){let o=a.createOscillator(),v=a.createGain();o.type=shape;o.frequency.setValueAtTime(Math.max(20,f1),at);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),at+dur);v.gain.setValueAtTime(.0001,at);v.gain.exponentialRampToValueAtTime(vol,at+Math.min(.025,dur*.15));v.gain.exponentialRampToValueAtTime(.0001,at+dur);o.connect(v);v.connect(a.destination);o.start(at);o.stop(at+dur+.015)}
+function noise12(a,at,dur,vol=.05,high=1800,low=300){let len=Math.ceil(a.sampleRate*dur),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0),seed=79421;for(let i=0;i<len;i++){seed=(seed*1664525+1013904223)>>>0;d[i]=(seed/2147483648-1)*(1-i/len)**.45}let src=a.createBufferSource(),filter=a.createBiquadFilter(),gain=a.createGain();src.buffer=buf;filter.type='bandpass';filter.Q.value=.7;filter.frequency.setValueAtTime(high,at);filter.frequency.exponentialRampToValueAtTime(low,at+dur);gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(vol,at+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+dur);src.connect(filter);filter.connect(gain);gain.connect(a.destination);src.start(at);src.stop(at+dur)}
+function playBattleSfx(name,type,duration=1200){
+ if(!enhancedSfx)return;try{let a=audio12();if(!a)return;let at=a.currentTime+.025,d=Math.max(.5,duration/1000),hit=at+d*.61;
+ const tone=(when,dur,f1,f2,v,shape)=>tone12(a,when,dur,f1,f2,v,shape),noise=(when,dur,v,h,l)=>noise12(a,when,dur,v,h,l);
+ if(name==='evolution'){for(let i=0;i<10;i++)tone(at+i*.23,.52,160*Math.pow(2,i/6),320*Math.pow(2,i/6),.025,'triangle');noise(at+d*.43,.75,.075,2600,180);tone(at+d*.52,.75,78,45,.12,'sine');return}
+ if(name==='entrance'){tone(at,.3,260,650,.03,'triangle');noise(at+.18,.26,.035,2600,600);tone(at+.31,.16,840,530,.025,'sine');return}
+ if(name==='capture'){tone(at,.28,280,720,.03,'triangle');noise(at+.65,.28,.03,3400,500);for(let i=0;i<3;i++){tone(at+2.1+i*.56,.13,290+i*45,160,.04,'triangle');noise(at+2.1+i*.56,.10,.018,800,180)}return}
+ let motion=attackMotion[name]||'charge';
+ if(motion==='pounce'||motion==='sweep'){noise(at+d*.18,d*.27,.05,2200,650);tone(at+d*.18,.24,170,390,.025,'triangle')}
+ if(type==='electric'){for(let i=0;i<7;i++){let when=at+d*.08+i*d*.055;tone(when,.10,680+i*95,220+i*35,.023,'sawtooth');noise(when,.10,.027,4200,1000)}noise(hit,.35,.085,4600,360);tone(hit,.24,110,48,.09,'sine')}
+ else if(type==='ghost'||type==='primordial'){let special=type==='primordial';tone(at,.4,75,135,.048,'triangle');tone(at+d*.18,.48,180,80,.045,'sine');noise(at+d*.28,.32,.045,900,150);tone(hit,.45,special?64:95,28,special?.13:.085,'sine');noise(hit,.48,.065,1600,170);if(special){tone(at+d*.10,d*.43,110,420,.04,'sawtooth');for(let i=0;i<4;i++)tone(hit+i*.09,.30,260+i*70,70,.028,'triangle')}}
+ else if(type==='fairy'||type==='psychic'){for(let i=0;i<5;i++)tone(at+d*.12+i*.075,.34,440*Math.pow(2,i/5),660*Math.pow(2,i/5),.026,'sine');tone(hit,.32,190,90,.07,'sine');noise(hit,.24,.035,3000,1200);for(let i=0;i<3;i++)tone(hit+i*.07,.24,900+i*120,620+i*90,.017,'triangle')}
+ else if(type==='fire'||type==='poison'){noise(at+d*.12,.45,.065,1700,200);noise(hit,.35,.075,2100,300);tone(hit,.24,100,42,.075,'triangle')}
+ else{noise(hit,.16,.065,2200,350);tone(hit,.21,130,45,.095,'sine');if(name==='Iron Tail'||name==='Slash')tone(hit,.18,1600,530,.04,'triangle')}
+ if(name==='Soul Rend'||name==='Shadow Claw'||name==='Slash')for(let i=0;i<3;i++)noise(at+d*(.31+i*.09),.13,.045,3200,700);
+ if(name==='Moonblast'||name==='Origin Collapse'||name==='Genesis of Ash'||name==="Nocturne's End"){tone(at+d*.13,d*.46,70,270,.04,'triangle');tone(hit,.60,65,23,.11,'sine');noise(hit,.55,.055,2100,120)}
+ }catch(e){}
+}
+const sfxStrike12=strike;strike=function(from,m,done){let prev=fx;sfxStrike12(from,m,done);if(fx&&fx!==prev&&fx.move)playBattleSfx(fx.move,fx.type,fx.dur)};
+const sfxBegin12=begin;begin=function(d,isTrainer=false){sfxBegin12(d,isTrainer);playBattleSfx('entrance','normal',1000)};
+const sfxCapture12=capture08;capture08=function(great=false){let prev=fx;sfxCapture12(great);if(fx!==prev&&fx?.capture)playBattleSfx('capture','normal',fx.dur)};
+window.addEventListener('keydown',e=>{if(identityReady&&e.key.toLowerCase()==='v'&&!e.repeat){enhancedSfx=!enhancedSfx;alert('Enhanced SFX '+(enhancedSfx?'on':'off'))}});

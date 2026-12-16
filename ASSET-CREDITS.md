@@ -1,0 +1,13 @@
+# Asset inventory
+
+The supplied source files were taken from the owner's existing local Downloads archives. They are included for private editing, without representing that the owner or project has redistribution rights.
+
+| Asset | Supplied archive | Location |
+|---|---|---|
+| Gengar | gengar-pokemon.zip | models/gengar-pokemon |
+| Mimikyu | mimikyu.zip | models/mimikyu |
+| Pikachu | pikachu.zip | models/pikachu |
+| Sylveon | sylveon.zip | models/sylveon |
+| Poké Ball | pokemon-basic-pokeball.zip | models/pokeball |
+
+Sylveon: the included Tag.txt attributes the source to Pokémon X/Y (Nintendo, Game Freak, Creatures Inc.), model ripper Random Talking Bush, hosting permissions The Models Resource, with thanks to Ploaj. Other asset-specific licenses were not found in the supplied extracted files. Keep the project private; do not publish or redistribute third-party assets without permission. The custom source code, original attack choreography, and derived sprite processing are maintained separately from the supplied model files.
