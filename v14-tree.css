@@ -64,13 +64,38 @@ body:has(#nox[open]){overflow:hidden}
 }
 #nox .nx-sign:hover{color:white}
 #nox .nx-sign svg{stroke-width:1.5}
-#nx-core{
-  position:absolute;left:50%;top:51.16%;width:13%;aspect-ratio:1;
-  transform:translate(-50%,-50%);border-radius:50%;z-index:1;pointer-events:none;
+#nox #nx-core{
+  --iris:#ed691c;position:absolute;left:50%;top:51.16%;width:13%;aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;z-index:5;
   background:radial-gradient(circle,#ffb740 22%,#ffa62a63 42%,transparent 68%);
 }
 #nox #nx-core svg{width:100%;height:100%;filter:drop-shadow(0 0 5px #ff902195);animation:orb-light 4s ease-in-out infinite alternate}
 @keyframes orb-light{to{filter:drop-shadow(0 0 11px #ff9812c4)}}
+#nox #nx-core:hover .nx-iris{filter:brightness(1.4)}
+.nx-iris{animation:nx-blink 8s ease-in-out infinite;transform-origin:center}
+@keyframes nx-blink{0%,56%,60%,100%{transform:scaleY(1)}58%{transform:scaleY(.075)}}
+#nox #nx-switch,#nox #nx-ultimate{font:600 12px 'Segoe UI',sans-serif;color:var(--gold);gap:6px;white-space:nowrap}
+#nox #nx-switch{position:absolute;top:14px;left:var(--gutter);z-index:3;padding:6px 0}
+#nox #nx-switch kbd{font:inherit;background:none;padding:0 5px;border:1px solid var(--rule);color:var(--dim)}
+#nox #nx-ultimate{margin-right:12px;letter-spacing:0;text-transform:none}
+#nox #nx-switch:hover,#nox #nx-ultimate:hover{color:white}
+#nox.berserk{--gold:#ffbc9a;--rule:#f389794a}
+#nox.berserk .nx-top,#nox.berserk #nx-kit{background:linear-gradient(103deg,#281420,#150d1c 55%,#241422)}
+#nox.berserk #nx-core{--iris:#ec1849;background:radial-gradient(circle,#fa1146 19%,#db003c94 38%,transparent 72%)}
+#nox.berserk #nx-core svg{filter:drop-shadow(0 0 10px #fd114e);animation:none}
+#nox.berserk .nx-sky{background:radial-gradient(ellipse at center,#381023,#170717 55%,#0c0714 78%)}
+#nox.berserk #nx-dust{filter:grayscale(1) sepia(1) saturate(3) hue-rotate(298deg);opacity:.78}
+#nox.berserk .nx-key{left:var(--gutter);transform:none;gap:10px}
+#nox.berserk .nx-sign{white-space:nowrap;font-size:clamp(11px,1.55cqw,18px);letter-spacing:.07em}
+#nox.berserk .nx-node{width:4.1%;background-color:#1e091b}
+#nox.berserk .nx-node.ultimate{width:4.65%}
+#nox.berserk .nx-node[aria-pressed=true]::after{inset:-21%}
+#nox.berserk .nx-node svg[fill="currentColor"]{fill:currentColor}
+#nox.berserk #nx-info{background:radial-gradient(ellipse at 70% 0,color-mix(in srgb,var(--tone) 15%,transparent),transparent 56%),linear-gradient(#1f1222,#100c1b)}
+#nox.berserk #nx-action:enabled{background:linear-gradient(102deg,#8f152b,#c72a48,#941837);color:#fff9df;outline-color:#ffc1a169;border-color:#ff9f7c}
+#nox.berserk #nx-slots button{background-color:#200e1e}
+#nox.berserk #nx-slots button[aria-pressed=true]{background-color:color-mix(in srgb,var(--tone) 15%,#1b0f1f)}
+#nox.berserk #nx-slots button:hover{filter:brightness(1.35)}
 #nox .nx-node{
   --ink:color-mix(in srgb,var(--tone) 67%,#b7bed0);--frame:color-mix(in srgb,var(--tone) 56%,#37384d);
   --halo:color-mix(in srgb,var(--tone) 26%,transparent);
@@ -168,8 +193,8 @@ body:has(#nox[open]){overflow:hidden}
 #nx-kit{border-top:1px solid var(--rule);padding:0 var(--gutter);display:flex;flex-direction:column;justify-content:center;gap:10px;background:linear-gradient(100deg,#141727,#0c1120)}
 .nx-kit-label{color:var(--gold);gap:6px}
 .nx-help{font-size:12px;font-weight:400;color:var(--dim);text-transform:none;letter-spacing:.02em}
-#nx-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-#nox #nx-slots button{height:clamp(46px,6.2vh,71px);padding:0 clamp(6px,.9vw,18px);justify-content:flex-start;background:#101628;border:1px solid #a1948961;color:#e9e5ec;font-size:clamp(13px,1.06vw,19px);text-align:left;line-height:1.12}
+#nx-slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+#nox #nx-slots button{height:clamp(46px,6.2vh,71px);padding:0 clamp(4px,.5vw,12px);gap:5px;justify-content:flex-start;background:#101628;border:1px solid #a1948961;color:#e9e5ec;font-size:clamp(12px,.95vw,17px);text-align:left;line-height:1.12;overflow-wrap:anywhere}
 #nox #nx-slots small{margin-right:3px;font-size:12px;color:#aaa9bd}
 #nox #nx-slots svg{color:var(--tone);font-size:17px;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--tone) 60%,transparent))}
 #nox #nx-slots button:is([aria-pressed=true],:hover){border-color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,#0b1022)}
@@ -182,6 +207,13 @@ body:has(#nox[open]){overflow:hidden}
   #nx-description{line-height:1.46;margin-bottom:12px;font-size:15px}
   #nx-req{margin-bottom:10px;font-size:13px}
   #nx-note{font-size:12px}
+}
+@media(min-width:821px) and (max-width:1199px) {
+  #nox{--foot:142px}
+  #nx-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #nox #nx-slots button{height:43px}
+  #nox.berserk .nx-key{display:none}
+  #nox .nx-help{display:none}
 }
 @media(max-width:1100px) {
   #nox{--gutter:18px;--pad:20px}
@@ -201,15 +233,25 @@ body:has(#nox[open]){overflow:hidden}
   .nx-points{padding-left:10px}
   .nx-top b,.nx-points b{font-size:17px}
   #nox #nx-exit{width:32px;height:32px;margin-left:2px}
-  #nox .seal,.nx-points svg,.nx-key,#nx-core{display:none}
+  #nox .seal,.nx-points svg,.nx-key,#nx-switch kbd,.nx-help{display:none}
+  #nox #nx-core{width:14%;min-width:42px}
+  #nox #nx-switch{top:0;left:50%;transform:translateX(-50%);height:35px}
+  #nox #nx-ultimate{margin-right:0;min-height:30px}
+  #nox.berserk .nx-sky{padding-top:36px}
+  #nox.berserk #nx-signs{display:none}
+  #nox.berserk #nx-map{aspect-ratio:1;width:min(98%,450px)}
+  #nox.berserk .nx-node,#nox.berserk .nx-node.ultimate{width:9.2%}
+  #nox.berserk .nx-node.ultimate{width:8.7%}
+  #nox.berserk .nx-node i{font-size:10px}
+  #nox.berserk #nx-info{background-color:#180b18}
   .nx-main{display:flex;flex-direction:column;min-height:auto}
-  .nx-sky{container-type:normal;overflow:visible;padding-top:60px}
+  .nx-sky{container-type:normal;overflow:visible;padding-top:92px}
   #nx-map{width:min(98%,460px);margin:5px 0}
   #nx-signs{display:flex;justify-content:center;inset:-58px 0 auto;height:auto}
   #nox .nx-sign{position:static;transform:none;flex:1;flex-direction:column;gap:2px;font:500 clamp(10px,2.7vw,13px) 'Segoe UI',sans-serif;letter-spacing:0;text-transform:none;padding:5px 0;opacity:.8}
   #nox .nx-sign[aria-pressed=true]{border-bottom:2px solid;opacity:1;background:#ffffff09}
   #nox .nx-sign svg{font-size:16px}
-  #nox .nx-node,#nox .nx-node.ultimate{width:clamp(34px,10.8cqw,46px)}
+  #nox .nx-node,#nox .nx-node.ultimate{width:clamp(31px,10cqw,46px)}
   #nox #nx-dust{mask-image:none}
   #nx-info{display:grid;grid-template-columns:1fr 1fr;gap:12px 17px;padding:15px var(--gutter) 5px;overflow:visible;border:0;border-top:1px solid var(--rule)}
   #nox .nx-caption,#nox h3,#nx-description,.nx-decision{grid-column:1/-1}

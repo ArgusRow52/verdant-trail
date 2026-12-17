@@ -1,7 +1,26 @@
 /* Full-screen constellation map. The game keeps its original P shortcut and
    menu entry. Native buttons and a modal dialog own input while the map is open. */
 (() => {
-  const A = NoxArts, glyph = noxGlyph;
+  const glyph = noxGlyph;
+  let A=NoxArts, rage=false, signature=false;
+  const wrathColors=['#ff536c','#fea25d','#cc89ff','#ff477f','#ff7848','#c396ff'];
+  const wrathLabels=[[500,24],[852,142],[852,563],[500,666],[148,563],[148,142]];
+  const lastSelection=[null,null];
+  const collection=()=>rage?A.nodes:A.skills;
+  const color=s=>rage?wrathColors[s.skill]:s.color;
+  function mark(s) {
+    if(!rage) return glyph(s);
+    if(!s.depth) return battleGlyph(s.glyph);
+    const r=s.rules;
+    if(r.add) return glyph('power');
+    if(r.vamp||r.heal) return glyph('heart');
+    if(r.veil) return glyph({branch:'darkness',index:3});
+    if(r.sap) return glyph('bolt');
+    if(r.siphon) return glyph({branch:'charms',index:7});
+    if(r.cloak) return glyph({branch:'nightmare',index:4});
+    return glyph({branch:['darkness','nightmare','charms','quasar','illusion','darkness'][s.skill],index:9});
+  }
+  const pathName=s=>rage?Wrath.skills[s.skill].name:label(s);
   const branches = ['quasar','illusion','charms','nightmare','darkness'];
   const emblems = ['sun','prism','heart','eye','moon'];
   const labels = [[500,20],[850,155],[745,649],[255,649],[150,155]];
@@ -17,7 +36,7 @@
       <div class="seal">${glyph('star')}</div>
       <div class="identity"><h2 id="nox-title">Primordial Arts</h2><span id="nx-partner"></span></div>
       <div class="nx-total"><b id="nx-count"></b><span>Learned</span></div>
-      <div class="nx-points" title="Start with 3 points. Earn 2 per level up to level 24.">${glyph('star')}<b id="nx-remaining"></b><span>Skill points</span></div>
+      <div class="nx-points" title="Start with 3 points. Earn 2 per level up to level 23.">${glyph('star')}<b id="nx-remaining"></b><span>Skill points</span></div>
       ${icon('exit','Close skill tree (Esc)','close')}
     </div>
     <div class="nx-main">
@@ -26,22 +45,31 @@
           <canvas width="1600" height="1104" id="nx-dust" aria-hidden="true"></canvas>
           <div id="nx-signs"></div>
           <svg viewBox="0 0 1000 690" id="nx-links" aria-hidden="true" preserveAspectRatio="none"></svg>
-          <div id="nx-core" aria-hidden="true">
-            <svg viewBox="-70 -70 140 140">
+          <button id="nx-core" type="button" aria-label="Switch to Berserk Arts" title="Switch to Berserk Arts (E)">
+            <svg viewBox="-70 -70 140 140" aria-hidden="true">
               <defs><radialGradient id="nx-eclipse" cx=".38" cy=".26" r=".78"><stop stop-color="#582c25"/><stop offset=".6" stop-color="#1d141c"/><stop offset="1" stop-color="#080816"/></radialGradient></defs>
               <g fill="none" stroke="#ffda91" stroke-width="1"><circle r="51"/><circle r="48" stroke-dasharray="1 3"/><circle r="58" opacity=".55"/>
                 <path d="M0 -68L32 -32 68 0 32 32 0 68 -32 32 -68 0 -32 -32Z"/>
                 <path d="M0 -57L42 -42 57 0 42 42 0 57 -42 42 -57 0 -42 -42Z" opacity=".6"/>
                 <circle r="39" fill="url(#nx-eclipse)" stroke-width="2"/>
               </g>
-              <path fill="#ffe4b2" d="M0 -37L6 -7 28 0 6 7 0 37 -6 7 -28 0 -6 -7Z"/>
-              <path fill="#ff9e41" stroke="#ffde86" d="M0 -15L10 0 0 15 -10 0Z"/>
-              <path fill="#2f1520" d="M0 -10L5 0 0 10 -5 0Z"/>
+              <g stroke="#ffcb7c" fill="none" stroke-width="1.4">
+                <path d="M-30 -21Q0 -48 30 -21M-30 21Q0 48 30 21M0 -27V-38M0 27V38"/>
+                <path d="M-18 -23L-22 -31M18 -23L22 -31M-18 23L-22 31M18 23L22 31"/>
+              </g>
+              <g class="nx-iris">
+                <path d="M-40 0Q0 -43 40 0Q0 43 -40 0Z" fill="#ffedce" stroke="#ffd174" stroke-width="2"/>
+                <circle r="20" fill="#270917"/><circle r="17.5" fill="var(--iris)" stroke="#ffb775"/>
+                <circle r="14" fill="none" stroke="#fff0c6" stroke-width="5" stroke-dasharray="1 3" opacity=".55"/>
+                <path d="M0 -18Q15 0 0 18Q-15 0 0 -18Z" fill="#12071c"/>
+                <circle cx="-6" cy="-8" r="3.3" fill="white"/><circle cx="5" cy="7" r="1.7" fill="#fff9ce"/>
+              </g>
             </svg>
-          </div>
+          </button>
           <div id="nx-nodes"></div>
           <div id="nx-tip" role="tooltip" hidden></div>
         </div>
+        <button id="nx-switch"></button>
         <div class="nx-key"><span>Learned</span><span>Available</span><span>${glyph('lock')} Locked</span></div>
       </div>
       <aside id="nx-info" aria-label="Skill details">
@@ -66,7 +94,7 @@
         </div>
       </aside>
       <div id="nx-kit">
-        <div class="nx-kit-label"><span id="nx-kit-title">Equipped skills</span><span class="nx-line"></span><span class="nx-help">+2 points per level</span></div>
+        <div class="nx-kit-label"><span id="nx-kit-title">Equipped skills</span><span class="nx-line"></span><button id="nx-ultimate">${glyph('play')} Preview ultimate</button><span class="nx-help">+2 points per level</span></div>
         <div id="nx-slots"></div>
       </div>
     </div>`;
@@ -79,14 +107,20 @@
   let partner, current, fromMenu, assigning=false, paused=false, phase=0, last=0, loop=0;
   const label = s => s.branch[0].toUpperCase()+s.branch.slice(1);
   const place = (el,x,y) => { el.style.left=x/10+'%'; el.style.top=y/6.9+'%'; };
-  const tone = (el,s) => el.style.setProperty('--tone',s.color);
+  const tone = (el,s) => el.style.setProperty('--tone',color(s));
   const selectedButton = () => buttons.get(current.id);
   const first = branch => A.byId.get(branch+'-0');
-  const inView = s => !compact.matches || s.branch===current.branch;
+  const inView = s => rage || !compact.matches || s.branch===current.branch;
 
-  // Cached ink and stardust, with astrolabe divisions behind the five paths.
+  // Cache one sky per map. The radial divisions follow the number of paths.
+  const skies=new Map();
   function sky() {
-    const ctx=$('#nx-dust').getContext('2d'), tau=Math.PI*2;
+    const display=$('#nx-dust').getContext('2d');
+    if(skies.has(rage)) return display.drawImage(skies.get(rage),0,0);
+    const backdrop=document.createElement('canvas');
+    backdrop.width=display.canvas.width;backdrop.height=display.canvas.height;
+    const ctx=backdrop.getContext('2d'), tau=Math.PI*2;
+    const count=rage?Wrath.skills.length:branches.length;
     const dust = document.createElement('canvas');
     dust.width=500;dust.height=345;
     const dc=dust.getContext('2d'), im=dc.createImageData(500,345);
@@ -105,11 +139,11 @@
     ctx.scale(1.6,1.6);
     ctx.drawImage(dust,0,0,1000,690);
     ctx.translate(500,353);
-    for(let i=0;i<5;i++){
-      const a=i*tau/5;
+    for(let i=0;i<count;i++){
+      const a=i*tau/count;
       ctx.save();ctx.scale(1.43,1);ctx.rotate(a);
       const gradient=ctx.createRadialGradient(0,-214,0,0,-214,208);
-      const color=A.colors[branches[i]];
+      const color=rage?wrathColors[i]:NoxArts.colors[branches[i]];
       gradient.addColorStop(0,color+'39');gradient.addColorStop(.66,color+'12');gradient.addColorStop(1,color+'00');
       ctx.fillStyle=gradient;ctx.fillRect(-220,-435,440,440);ctx.restore();
     }
@@ -131,28 +165,33 @@
       const a=i*tau/240,r=i%12===0?294:i%4===0?302:306;
       ctx.beginPath();ctx.moveTo(1.43*r*Math.cos(a),r*Math.sin(a));ctx.lineTo(1.43*309*Math.cos(a),309*Math.sin(a));ctx.stroke();
     }
-    for(let i=0;i<5;i++){
-      const a=(i+.5)*tau/5;
+    for(let i=0;i<count;i++){
+      const a=(i+.5)*tau/count;
       ctx.beginPath();ctx.moveTo(Math.sin(a)*105,-Math.cos(a)*76);
       ctx.lineTo(Math.sin(a)*450,-Math.cos(a)*315);ctx.stroke();
     }
+    skies.set(rage,backdrop);
+    display.drawImage(backdrop,0,0);
   }
 
   function build() {
     sky();
-    for (const [i,branch] of branches.entries()) {
+    const paths=rage?Wrath.skills:branches;
+    signs.replaceChildren();nodes.replaceChildren();buttons.clear();coords.clear();
+    for (const [i,branch] of paths.entries()) {
       const sign=document.createElement('button');
       sign.className='nx-sign';
-      sign.innerHTML=glyph(emblems[i])+label(first(branch));
-      tone(sign,first(branch));
-      place(sign,...labels[i]);
-      sign.onclick=()=>choose(first(branch),true);
+      const root=rage?A.nodes[i*4]:first(branch);
+      sign.innerHTML=(rage?mark(root):glyph(emblems[i]))+pathName(root);
+      tone(sign,root);
+      place(sign,...(rage?wrathLabels:labels)[i]);
+      sign.onclick=()=>choose(root,true);
       signs.append(sign);
     }
-    for (const s of A.skills) {
+    for (const s of collection()) {
       const b=document.createElement('button');
-      b.className='nx-node'+(s.index===9?' ultimate':'');
-      b.innerHTML='<span>'+glyph(s)+'</span><i></i>';
+      b.className='nx-node'+((rage?s.depth===3:s.index===9)?' ultimate':'');
+      b.innerHTML='<span>'+mark(s)+'</span><i></i>';
       b.onclick=()=>choose(s,true);
       b.onpointermove=e=>{
         if(e.pointerType==='touch'||s===current||compact.matches) return;
@@ -165,29 +204,42 @@
       b.onpointerleave=()=>tip.hidden=true;
       tone(b,s);nodes.append(b);buttons.set(s.id,b);
     }
-    for(let i=0;i<4;i++){
+    for(let i=slots.children.length;i<NoxArts.slotCount;i++){
       const b=document.createElement('button');
       b.onclick=()=>slot(i);
       slots.append(b);
     }
   }
+  function position(s,small) {
+    if(rage){
+      // Curve each path away from the inner ring so the last diamond
+      // and the node before it remain distinct, even when selected.
+      const bend=[0,.14,.15,0][s.depth];
+      const angle=s.skill*Math.PI/3+(small?bend*.42:bend);
+      const radius=small?133+s.depth*98:102+s.depth*54;
+      const x=500+Math.sin(angle)*radius*(small?1.1:1.48);
+      const y=353-Math.cos(angle)*radius*(small ? .69 : 1);
+      return [x,y];
+    }
+    const angle=branches.indexOf(s.branch)*Math.PI*2/5;
+    const [r,w]=layout[s.index];
+    const x=small?500+w*3.84:500+1.43*(Math.sin(angle)*r+Math.cos(angle)*w);
+    const y=small?610-(r-92)*2.58:353-Math.cos(angle)*r+Math.sin(angle)*w+(s.id==='quasar-9'?15:0);
+    return [x,y];
+  }
   function diagram() {
     const small=compact.matches;
-    for (const s of A.skills) {
+    for (const s of collection()) {
       const b=buttons.get(s.id);
       b.hidden=!inView(s);
       if(b.hidden) continue;
-      const angle=branches.indexOf(s.branch)*Math.PI*2/5;
-      const [r,w]=layout[s.index];
-      const x=small?500+w*3.48:500+1.43*(Math.sin(angle)*r+Math.cos(angle)*w);
-      const y=small?610-(r-92)*2.58:353-Math.cos(angle)*r+Math.sin(angle)*w+
-        (s.id==='quasar-9'?15:0);
+      const [x,y]=position(s,small);
       coords.set(s.id,[x,y]);
       place(b,x,y);
       const known=A.knows(partner,s), available=A.canLearn(partner,s);
-      const at=partner.arts.indexOf(s.name);
+      const at=rage?(s.free&&known?s.skill:-1):partner.arts.indexOf(s.name);
       b.dataset.state=known?'known':available?'ready':'locked';
-      b.setAttribute('aria-label',label(s)+' · '+s.name+' · '+(at>=0?'Slot '+(at+1):known?'Learned':available?'Available':'Locked'));
+      b.setAttribute('aria-label',pathName(s)+' · '+s.name+' · '+(at>=0?'Slot '+(at+1):known?'Learned':available?'Available':'Locked'));
       b.setAttribute('aria-pressed',String(s===current));
       b.tabIndex=s===current?0:-1;
       b.querySelector('i').innerHTML=at>=0?String(at+1):known?glyph('check'):available?glyph('plus'):glyph('lock');
@@ -200,38 +252,85 @@
     }
     follow(current);
     let paths='';
-    for (const s of A.skills.filter(inView)) {
+    for (const s of collection().filter(inView)) {
       const [x,y]=coords.get(s.id);
-      for (const src of (s.parents.length?s.parents:small?[]:[null])) {
+      for (const src of (s.parents.length?s.parents:small&&!rage?[]:[null])) {
         const [x0,y0]=src?coords.get(src):[500,353];
         const energized=(!src || A.knows(partner,A.byId.get(src)))&&A.knows(partner,s);
         const lit=trace.has(s.id);
         const d='M'+x0+' '+y0+'L'+x+' '+y;
-        paths+='<path d="'+d+'" stroke="'+s.color+'" opacity="'+(energized ? .98 : lit ? .88 : .49)+'" stroke-width="'+(small ? 4 : energized ? 3 : lit ? 2.4 : 1.65)+'"/>';
+        paths+='<path d="'+d+'" stroke="'+color(s)+'" opacity="'+(energized ? .98 : lit ? .88 : .49)+'" stroke-width="'+(small ? 4 : energized ? 3 : lit ? 2.4 : 1.65)+'"/>';
         if (lit || energized) paths+='<path d="'+d+'" class="nx-ray" stroke="#fff4db"/>';
       }
     }
     links.innerHTML=paths;
-    [...signs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(branches[i]===current.branch)));
+    [...signs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(rage?i===current.skill:branches[i]===current.branch)));
   }
 
+  function setTree(berserk) {
+    if(current) lastSelection[Number(rage)]=current;
+    rage=berserk;
+    A=rage?Wrath.tree:NoxArts;
+    dialog.classList.toggle('berserk',rage);
+    $('#nox-title').textContent=rage?'Berserk Arts':'Primordial Arts';
+    const other=rage?'Primordial':'Berserk';
+    $('#nx-core').title='Switch to '+other+' Arts (E)';
+    $('#nx-core').setAttribute('aria-label',$('#nx-core').title);
+    $('#nx-switch').innerHTML=glyph('eye')+other+' tree <kbd>E</kbd>';
+    $('.nx-points span').textContent=rage?'Wrath points':'Skill points';
+    $('.nx-points').title=rage?'Start with 3 points at level 5. Earn 1 per level up to level 20.':
+      'Start with 3 points at level 5. Earn 2 per level up to level 23.';
+    $('.nx-total span').textContent=rage?'Upgrades':'Learned';
+    build();
+    $('#nx-info').scrollTop=dialog.scrollTop=0;
+    choose(lastSelection[Number(rage)]||(rage?A.nodes[0]:A.byName.get(partner.arts[0])),true);
+  }
+  function wrathPanel(s,known,can){
+    const open=A.available(partner), move=A.skill(partner,s.skill);
+    const depth=A.nodes.filter(n=>n.skill===s.skill&&!n.free&&A.knows(partner,n)).length;
+    const req=$('#nx-req'), next=A.nodes[s.index+1];
+    const follow=known&&s.depth<3;
+    $('#nx-type').innerHTML=battleGlyph(move.glyph)+(s.free?'Berserk · Slot '+(s.skill+1):move.name+' · '+s.depth);
+    $('#nx-description').textContent=s.free?move.description:s.description;
+    $('.nx-help').textContent=!open?'Core of Void required':partner.level>=20?'All Wrath points earned':'+1 Wrath point per level';
+    const info=!open?'Claim the Core of Void in the Castle of Nightmare':
+      known?s.free?'Active during Berserk':'Upgrade active':
+      !A.connected(partner,s)?'Requires '+A.byId.get(s.parents[0]).name:!can?'Requires 1 Wrath point':'Ready to unlock';
+    req.innerHTML=glyph(known?'check':can?'star':'lock')+info;
+    action.disabled=!follow&&!can;
+    action.textContent=follow?'Inspect '+next.name:known?'Path complete':!open?'Sealed':can?'Unlock · 1 Wrath point':'Locked';
+    return [['power','Power',move.power],['heart','Vamp',Math.round(move.vamp*100)+'%'],['level','Path',depth+' / 3']];
+  }
   function panel() {
-    const s=current, at=partner.arts.indexOf(s.name), known=A.knows(partner,s);
-    const count=A.skills.filter(k=>A.knows(partner,k)).length;
-    $('#nx-count').textContent=count+' / 50';
+    const s=current, known=A.knows(partner,s),can=A.canLearn(partner,s);
+    const count=rage?A.sync(partner).length:A.skills.filter(k=>A.knows(partner,k)).length;
+    $('#nx-count').textContent=count+' / '+(rage?18:A.skills.length);
     $('#nx-remaining').textContent=A.points(partner);
-    $('.nx-help').textContent=partner.level>=24?'All skill points earned':'+2 points per level';
+    $('.nx-help').textContent=partner.level>=23?'All skill points earned':'+2 points per level';
     $('#nx-partner').textContent=partner.nickname+'   ·   Lv. '+partner.level;
     tone($('#nx-info'),s);
     $('#nx-name').textContent=s.name;
-    $('#nx-type').innerHTML=glyph(emblems[branches.indexOf(s.branch)])+label(s);
-    const stats=[['power','Power',s.power],['bolt','PP',(partner.pp[s.name]??s.pp)+' / '+s.pp],['level','Level',s.level]];
+    const stats=rage?wrathPanel(s,known,can):normalPanel(s,known,can);
     $('.nx-stats').innerHTML=stats.map(([ico,name,val])=>`<span>${glyph(ico)}${name}<b>${val}</b></span>`).join('');
+    $('#nx-refund').hidden=assigning||!A.canRefund(partner,s);
+    $('#nx-kit-title').textContent=rage?'Berserk attacks':assigning?'Choose a slot for '+s.name:'Equipped skills';
+    dialog.classList.toggle('assigning',assigning);
+    [...slots.children].forEach((b,i)=>{
+      const a=rage?A.nodes[4*i]:A.byName.get(partner.arts[i]);
+      tone(b,a);
+      b.setAttribute('aria-label',(assigning?'Assign to ':'Inspect ')+'slot '+(i+1)+', '+a.name);
+      b.setAttribute('aria-pressed',String(rage?i===s.skill:a===s));
+      b.innerHTML='<small>'+(i+1)+'</small>'+mark(a)+'<span>'+a.name+'</span>';
+    });
+    diagram();
+  }
+  function normalPanel(s,known,can){
+    const at=partner.arts.indexOf(s.name);
+    $('#nx-type').innerHTML=glyph(emblems[branches.indexOf(s.branch)])+label(s);
     $('#nx-description').textContent=s.description;
-    const can=A.canLearn(partner,s);
     const req=$('#nx-req');
     let info;
-    if (assigning) info='Choose a slot below or press 1–4';
+    if (assigning) info='Choose a slot below or press 1–6';
     else if (known) info=at>=0?'Equipped in slot '+(at+1):'Learned';
     else if (s.free) info='Awakens automatically at level '+s.level;
     else {
@@ -244,17 +343,7 @@
     req.innerHTML=glyph(known?'check':can?'star':'lock')+info;
     action.disabled=!known&&!can;
     action.innerHTML=assigning?'Cancel selection':at>=0?'Switch slots':known?'Equip skill':s.free?'Level '+s.level+' reward':glyph('star')+'Unlock · 1 point';
-    $('#nx-refund').hidden=assigning||!A.canRefund(partner,s);
-    $('#nx-kit-title').textContent=assigning?'Choose a slot for '+s.name:'Equipped skills';
-    dialog.classList.toggle('assigning',assigning);
-    partner.arts.forEach((n,i)=>{
-      const b=slots.children[i], a=A.byName.get(n);
-      tone(b,a);
-      b.setAttribute('aria-label',(assigning?'Assign to ':'Inspect ')+'slot '+(i+1)+', '+n);
-      b.setAttribute('aria-pressed',String(n===s.name));
-      b.innerHTML='<small>'+(i+1)+'</small>'+glyph(a)+'<span>'+n+'</span>';
-    });
-    diagram();
+    return [['power','Power',s.power],['bolt','PP',(partner.pp[s.name]??s.pp)+' / '+s.pp],['level','Level',s.level]];
   }
   function choose(s,focus=false) {
     const changed = current!==s;
@@ -272,6 +361,10 @@
   }
   function activate() {
     const s=current;
+    if(rage&&A.knows(partner,s)) {
+      if(s.depth<3) choose(A.nodes[s.index+1],true);
+      return;
+    }
     if (A.learn(partner,s)) {
       persist(s.name+' learned');
       if (!reduced.matches) selectedButton().animate([
@@ -285,6 +378,7 @@
     }
   }
   function slot(i) {
+    if(rage) return choose(A.nodes[i*4],true);
     if(!assigning) return choose(A.byName.get(partner.arts[i]),true);
     assigning=false;
     if(A.equip(partner,current,i)) {
@@ -299,29 +393,33 @@
     play.title=paused?'Play animation':'Pause animation';
     play.setAttribute('aria-label',play.title);
   }
+  function duration(){
+    if(signature||rage&&current.skill===3) return NoxDomain.duration(rage);
+    return rage?moveSpecs[pathName(current)][1]:current.ms;
+  }
+  const previewName=()=>signature?(rage?'Wrath Eclipse':"Nocturne’s End"):rage?pathName(current):current.name;
   function render() {
-    NoxStage.preview(film,current,phase);
-    $('.nx-track i').style.transform='scaleX('+phase+')';
+    const f=Math.min(phase,1);
+    const stage=signature&&!rage?Math.max(1,primordialStage(partner)):primordialStage(partner);
+    NoxStage.preview(film,current,f,{berserk:rage,signature,stage});
+    $('.nx-track i').style.transform='scaleX('+f+')';
   }
   function restart(automatic=true) {
     paused=automatic && (reduced.matches||!cinematicVfx);
     phase=paused ? .53 : 0;
     last=performance.now();
-    $('#nx-preview-title').textContent=dialog.classList.contains('expanded')?current.name:'Preview';
+    $('#nx-preview-title').textContent=dialog.classList.contains('expanded')?previewName():'Preview';
     playUI();render();
   }
   function tick(t) {
     if(!dialog.open) return;
     loop=requestAnimationFrame(tick);
     if(paused || t-last<1000/60-1) return;
-    phase+=Math.max(0,Math.min(100,t-last))/current.ms;
+    const ms=duration(),previous=phase;
+    phase+=Math.max(0,Math.min(100,t-last))/ms;
     last=t;
-    if(phase>1+460/current.ms) phase=0;
-    if (phase<=1) render();
-    else if (phase-(100/current.ms)<=1) {
-      NoxStage.preview(film,current,1);
-      $('.nx-track i').style.transform='scaleX(1)';
-    }
+    if(phase>1+460/ms) phase=0;
+    if(phase<=1||previous<1) render();
   }
   function expand() {
     const big=dialog.classList.toggle('expanded');
@@ -329,18 +427,23 @@
     b.title=big?'Close preview':'Expand preview';
     b.setAttribute('aria-label',b.title);
     b.innerHTML=glyph(big?'close':'zoom');
-    $('#nx-preview-title').textContent=big?current.name:'Preview';
+    $('#nx-preview-title').textContent=big?previewName():'Preview';
     for(const el of dialog.querySelectorAll('button')) if(!el.closest('.nx-view')) el.inert=big;
-    b.focus({preventScroll:true});
+    if(!big&&signature){
+      signature=false;
+      restart();
+      $('#nx-ultimate').focus({preventScroll:true});
+    } else b.focus({preventScroll:true});
   }
   function step(delta) {
-    const list=A.skills;
+    if(signature) return;
+    const list=collection();
     choose(list[(list.indexOf(current)+delta+list.length)%list.length]);
   }
   function steer(x,y) {
     const [cx,cy]=coords.get(current.id);
     let winner=null,best=Infinity;
-    for(const s of A.skills.filter(inView)){
+    for(const s of collection().filter(inView)){
       const [nx,ny]=coords.get(s.id),dx=nx-cx,dy=ny-cy;
       const forward=x*dx+y*dy, side=Math.abs(y*dx-x*dy);
       if(forward<3 || side>forward*1.9) continue;
@@ -361,7 +464,6 @@
   function open() {
     const p=team.find(p=>p.d.id===DEV_ID);
     if(!identityReady||!developerMode||!p||state!=='world'||dialogue||evolution||primordialEvolution||dialog.open) return;
-    if(!buttons.size) build();
     fromMenu=overlay==='menu';
     overlay='nox';
     keys.clear();
@@ -369,7 +471,8 @@
     current=null;
     dialog.showModal();
     dialog.scrollTop=0;
-    choose(A.byName.get(p.arts[0]),true);
+    lastSelection.fill(null);
+    setTree(false);
     loop=requestAnimationFrame(tick);
   }
   const openBase=openOverlay;
@@ -390,13 +493,19 @@
   reset.onclick=()=>{resetBase();if(state==='choose') launch.hidden=true;};
   launch.onclick=open;
   $('#nx-exit').onclick=leave;
+  $('#nx-switch').onclick=$('#nx-core').onclick=()=>setTree(!rage);
+  $('#nx-ultimate').onclick=()=>{
+    signature=true;
+    expand();
+    restart(false);
+  };
   $('#nx-prev').onclick=()=>step(-1);
   $('#nx-next').onclick=()=>step(1);
   $('#nx-play').onclick=()=>{paused=!paused;last=performance.now();playUI();};
   $('#nx-replay').onclick=()=>restart(false);
   $('#nx-expand').onclick=expand;
   $('#nx-refund').onclick=()=>{
-    if(A.refund(partner,current)) {persist('1 skill point returned');action.focus();}
+    if(A.refund(partner,current)) {persist(rage?'1 Wrath point returned':'1 skill point returned');action.focus();}
   };
   action.onclick=activate;
   dialog.oncancel=e=>{e.preventDefault();leave();};
@@ -417,18 +526,20 @@
       if(k===' ' || k==='enter' || k==='z') document.activeElement.click();
       return;
     }
+    if(k==='e') return setTree(!rage);
     if(k==='[' || k===']') return step(k==='['?-1:1);
     if(k==='enter'||k==='z'||k===' '){
       if(nodes.contains(document.activeElement)) action.click();
       else document.activeElement.click();
       return;
     }
-    if(/^[1-4]$/.test(k)) {
+    if(/^[1-6]$/.test(k)) {
+      if(rage) return slot(+k-1);
       if(A.knows(partner,current)) {assigning=true;slot(+k-1);}
     } else if(dirs[k]) {
       if(assigning) {
         const i=[...slots.children].indexOf(document.activeElement);
-        slots.children[(Math.max(0,i)+dirs[k][0]+dirs[k][1]+4)%4].focus();
+        slots.children[(Math.max(0,i)+dirs[k][0]+dirs[k][1]+A.slotCount)%A.slotCount].focus();
       } else steer(...dirs[k]);
     }
   },true);

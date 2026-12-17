@@ -42,6 +42,10 @@
 !/v15-field.js
 !/v15-field.css
 !/test-v15.js
+!/v16-domain.js
+!/test-v16-slots.js
+!/test-v16-domain.js
+!/test-v16-wrath.js
 !/test-v15-castle.js
 !/test-v04.js
 !/test-roadmap.js

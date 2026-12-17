@@ -9,7 +9,44 @@ Object.assign(moveSpecs,{'Psychic':['cast',1550,'#d48cff'],'Aura Sphere':['cast'
 Object.assign(statusChance,{'Sludge Bomb':['POISON',.35],'Will-O-Wisp':['BURN',1],'Hypnosis':['SLEEP',.8],'Confuse Ray':['CONF',1]});
 const learnSet={gengar:[12,['Hypnosis','psychic',0]],mimikyu:[12,['Will-O-Wisp','fire',0]],sylveon:[12,['Confuse Ray','ghost',0]],pikachu:[12,['Electro Ball','electric',27]],raichu:[14,['Thunderbolt','electric',31]],mewtwo:[18,['Psychic','psychic',38]]};
 let awakeningTurns=0,signatureUsed=false,evolution=null,shinySeen=0,catchCount=0;
-const ensure08=ensureMon;ensureMon=function(p){if(!p)return p;ensure08(p);if(p.learned){let base=dex.find(d=>d.id===p.d.id)||p.d;p.d={...base,moves:base.moves.map((m,i)=>i===3?p.learned:m)};if(p.pp[p.learned[0]]===undefined)p.pp[p.learned[0]]=movePP[p.learned[0]]||10}p.shiny=!!p.shiny;return p};
+// Keep wild and trainer moves on the dex untouched. Party members share
+// immutable-by-convention six-move variants, never a new array each frame.
+const partyMoveSets = (() => {
+ const extra = {
+  pikachu:[['Swift','normal',17],['Play Rough','fairy',19]],
+  raichu:[['Swift','normal',19],['Aura Sphere','fighting',23]],
+  gengar:[['Sludge Bomb','poison',22],['Confuse Ray','ghost',0]],
+  mimikyu:[['Dark Pulse','ghost',20],['Dazzling Gleam','fairy',21]],
+  sylveon:[['Shadow Ball','ghost',19],['Play Rough','fairy',20]],
+  mewtwo:[['Thunderbolt','electric',24],['Dark Pulse','ghost',23]]
+ };
+ const result = new Map();
+ for(const d of dex){
+  const moves=d.moves.concat(extra[d.id]), upgraded=moves.slice();
+  const learned=learnSet[d.id][1];
+  // Legacy level rewards go in slot four. When they upgrade a move already
+  // present, put the displaced attack in its old slot to avoid two shared PP bars.
+  const duplicate=moves.findIndex(m=>m[0]===learned[0]);
+  if(duplicate!==-1) upgraded[duplicate]=moves[3];
+  upgraded[3]=learned;
+  result.set(d.id,{base:{...d,moves},advanced:{...d,moves:upgraded}});
+ }
+ return result;
+})();
+const ensure08=ensureMon;ensureMon=function(p){
+ if(!p)return p;
+ ensure08(p);
+ const sets=partyMoveSets.get(p.d.id);
+ if(sets){
+  const form=p.learned?sets.advanced:sets.base;
+  if(p.d!==form){
+   p.d=form;
+   for(const [name] of p.d.moves)p.pp[name]??=movePP[name]||15;
+  }
+ }
+ p.shiny=!!p.shiny;
+ return p;
+};
 const exp08=experience;experience=function(p,n){let l=exp08(p,n),learn=learnSet[p.d.id];if(learn&&p.level>=learn[0]&&!p.learned){p.learned=learn[1];ensureMon(p);lastResult=p.d.name+' learned '+learn[1][0]}return l};
 const can08=canAct;canAct=function(from){let p=from==='player'?team[active]:null,s=p?p.status:enemyStatus;if(s==='CONF'){if(Math.random()<.28){if(p)p.status='';else enemyStatus=''}else if(Math.random()<.35){if(p)p.hp=Math.max(0,p.hp-8);else foeHP=Math.max(0,foeHP-8);return false}}return can08(from)};
 function combatPower(from,m,p){let e=moveElement(m,p),factor=1;if(weather==='rain'&&e==='Electric')factor*=1.15;if((weather==='dark'||worldClock>=1140||worldClock<360)&&e==='Ghost')factor*=1.12;if(from==='player'&&awakeningTurns>0)factor*=1.25;if(p.status==='BURN'&&moveSpecs[m[0]]?.[0]==='dash')factor*=.65;return factor}

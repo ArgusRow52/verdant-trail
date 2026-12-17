@@ -68,13 +68,17 @@ const NoxArts = (() => {
     ]
   };
 
+  // Preserve the original slot order. Both added starters used to cost a
+  // point. Sync drops their purchased IDs so old owners get that point back.
+  const starters = [...artsTable.slice(0,4).map(row => row[2][0]), 'Dream Needle', 'Dusk Crescent'];
+  const slotCount = starters.length;
   const skills = [], byName = new Map(), byId = new Map();
   for (const [branch, rows] of Object.entries(entries)) {
     rows.forEach(([name,power,pp,motion,ms,description,rules={}],index) => {
       const id = branch + '-' + index;
       const reward = artMap[name];
       const s = {id,name,branch,index,power,pp,motion,ms,description,rules,color:colors[branch],
-        move:[name,'primordial',power], level:reward?.[0] ?? levels[index], free:!!reward,
+        move:[name,'primordial',power], level:reward?.[0] ?? levels[index], free:!!reward || starters.includes(name),
         parents:paths[index].map(i => branch + '-' + i)};
       skills.push(s);
       byName.set(name,s);
@@ -86,7 +90,6 @@ const NoxArts = (() => {
       attackMotion[name] = motion;
     });
   }
-  const starters = artsTable.slice(0,4).map(row => row[2][0]);
   const limit = skills.filter(s=>!s.free).length;
   const budget = p => Math.min(limit, 3 + Math.max(0,p.level-5)*2);
   const validated = new WeakMap();
@@ -110,9 +113,10 @@ const NoxArts = (() => {
       for (const s of skills) if (chosen.has(s.id) && canLearn(p,s)) p.artTree.nodes.push(s.id);
       validated.set(p,{nodes:p.artTree.nodes,level:p.level});
     }
-    const slots = Array.isArray(p.arts) ? p.arts.slice(0,4) : [];
+    const slots = Array.isArray(p.arts) ? p.arts.slice(0,slotCount) : [];
+    while (slots.length < slotCount) slots.push(starters[slots.length]);
     p.arts = [];
-    for (let i=0;i<4;i++) {
+    for (let i=0;i<slotCount;i++) {
       const s = byName.get(slots[i]);
       const valid = s && knows(p,s) && !p.arts.includes(s.name);
       p.arts.push(valid ? s.name : starters.find(n => !p.arts.includes(n) && !slots.includes(n)) ||
@@ -127,7 +131,7 @@ const NoxArts = (() => {
     return true;
   }
   function equip(p,s,i) {
-    if (!Number.isInteger(i) || i<0 || i>3 || !knows(p,s)) return false;
+    if (!Number.isInteger(i) || i<0 || i>=slotCount || !knows(p,s)) return false;
     const old = p.arts.indexOf(s.name);
     if (old === i) return false;
     if (old !== -1) p.arts[old] = p.arts[i];
@@ -145,7 +149,7 @@ const NoxArts = (() => {
     p.artTree.nodes = p.artTree.nodes.filter(id => id!==s.id);
     return true;
   }
-  return {skills,byName,byId,colors,budget,points,knows,connected,canLearn,learn,equip,canRefund,refund,sync};
+  return {skills,byName,byId,colors,slotCount,budget,points,knows,connected,canLearn,learn,equip,canRefund,refund,sync};
 })();
 
 const basePower14 = combatPower;

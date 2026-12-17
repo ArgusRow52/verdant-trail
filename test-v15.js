@@ -136,6 +136,8 @@ function fixtures(){
   Object.assign(globalThis,{reset,now,sample,start,duel,hit,frenzy});
 }
 
+if(require.main!==module){module.exports=boot;return;}
+
 const first=boot();
 first(function(){
   // Ordinary knockouts still switch to the next ally without the Core.
@@ -433,9 +435,20 @@ boot(true)(function(){
   marks()[5].onclick();assert.equal(fx.move,'Hollow Rend');
   rage('ui-wrap');
   key('ArrowLeft');key('Enter');assert.equal(fx.move,'Hollow Rend');
-  start('ui-normal');duel();menu='moves';FieldUI.sync(now());
-  assert.equal(marks().length,7);
-  assert(marks()[4].label.includes('Bag')&&marks()[5].label.includes('Party'));
-  key('5');assert.equal(menu,'bag');
+  for(const starter of [0,1,2,3,'dev']){
+    for(const slot of [4,5]){
+      start('ui-normal',starter);
+      const p=duel();
+      menu='moves';FieldUI.sync(now());
+      assert.equal(marks().length,6);
+      p.d.moves.forEach((m,i)=>assert(marks()[i].label.includes(m[0])));
+      key('7');assert(!fx && menu==='moves');
+      const name=p.d.moves[slot][0], pp=p.pp[name];
+      if(slot===4)key('5');
+      else marks()[5].onclick();
+      assert.equal(fx.move,name);
+      assert.equal(p.pp[name],pp-1);
+    }
+  }
 });
 console.log('PASS v1.5: Primordial-only Wrath, regular Mimikyu exclusion, both Primordial forms, status KOs, timed flurry, drain, 6 skills, wheel click and keyboard, Key Master music handoff and cleanup, full 12-second selection and expiry, per-battle recharge, legacy save migration and isolation and '+frames+' balanced effect frames.');

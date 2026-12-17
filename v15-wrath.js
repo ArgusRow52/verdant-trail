@@ -19,6 +19,115 @@ const Wrath = (() => {
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const quiet=()=>!!reduced?.matches||!cinematicVfx;
   const eligible=p=>p?.d?.id===DEV_ID;
+
+  // Six permanent paths alter only the temporary moves. Save stable node IDs on
+  // the partner (packMon already carries custom fields), never the derived stats.
+  const tree=(()=>{
+    const paths=[
+      ['fang',[
+        ['Razor Edge','Raise Crimson Fang’s power from 30 to 35.',{add:5}],
+        ['Bloodwell','After a damaging bite, also recover 8% of your maximum HP.',{heal:.08}],
+        ['Veil Stitch','Land a bite at half HP or less to restore Primordial Veil before healing.',{veil:true}]
+      ]],
+      ['chain',[
+        ['Leeching Links','Raise Vein Chain’s life drain from 65% to 80%.',{vamp:.8}],
+        ['Mana Lock','Each damaging chain drains 2 PP from every enemy move.',{sap:2}],
+        ['Stranglehold','Gain 15 power if the foe is already weakened.',{bonus:'weak',extra:15}]
+      ]],
+      ['briar',[
+        ['Razorvine','Raise Briar Reign’s power from 36 to 41.',{add:5}],
+        ['Night Nectar','Raise Briar Reign’s life drain from 55% to 75%.',{vamp:.75}],
+        ['Thirsting Roots','While Berserk lasts, recover all HP the foe loses to your Briar Reign poison.',{siphon:true}]
+      ]],
+      ['eclipse',[
+        ['Sun Eater','Raise Wrath Eclipse’s life drain from 35% to 50%.',{vamp:.5}],
+        ['Deep Orbit','Raise Wrath Eclipse’s power from 54 to 60.',{add:6}],
+        ['Syzygy','Gain 16 power against a foe with any status condition.',{bonus:'afflicted',extra:16}]
+      ]],
+      ['hex',[
+        ['Kindling','Raise Ashen Hex’s power from 32 to 37.',{add:5}],
+        ['Coalheart','Raise Ashen Hex’s life drain from 45% to 65%.',{vamp:.65}],
+        ['Cinder Cloak','During Berserk, foes burned by Ashen Hex deal 20% less attack damage.',{cloak:true}]
+      ]],
+      ['rend',[
+        ['Twin Teeth','Raise Hollow Rend’s power from 41 to 46.',{add:5}],
+        ['Blood Mirror','Raise Hollow Rend’s life drain from 50% to 70%.',{vamp:.7}],
+        ['Final Cut','Gain 25 power when the foe has half its HP or less.',{bonus:'execute',extra:25}]
+      ]]
+    ];
+    const nodes=[],byId=new Map();
+    paths.forEach(([prefix,upgrades],skill)=>{
+      const {name,description,glyph}=skills[skill];
+      [[name,description],...upgrades].forEach(([label,detail,rules],depth)=>{
+        const id=prefix+'-'+depth,parents=depth?[prefix+'-'+(depth-1)]:[];
+        const node={id,index:nodes.length,name:label,description:detail,skill,depth,glyph,parents,free:depth===0,rules};
+        nodes.push(node);
+        byId.set(id,node);
+      });
+    });
+    const available=p=>eligible(p)&&NightmareCastle.core;
+    const budget=p=>available(p)?Math.min(18,3+Math.max(0,Math.floor(p.level||5)-5)):0;
+    function sync(p){
+      if(!available(p))return [];
+      const data=p.wrathTree;
+      const saved=data?.version===1&&Array.isArray(data.nodes)?data.nodes:[];
+      const owned=new Set(saved),valid=[],limit=budget(p);
+      // Parent-first traversal also restores unordered saves and ignores
+      // duplicates, unknown IDs, missing prerequisites and overspending.
+      for(const n of nodes){
+        if(valid.length>=limit)break;
+        if(n.free||!owned.has(n.id))continue;
+        if(n.depth===1||valid.includes(n.parents[0]))valid.push(n.id);
+      }
+      if(data?.nodes!==saved||valid.length!==saved.length||valid.some((id,i)=>id!==saved[i])){
+        p.wrathTree={version:1,nodes:valid};
+      }
+      return p.wrathTree.nodes;
+    }
+    const points=p=>budget(p)-sync(p).length;
+    const knows=(p,n)=>available(p)&&(n.free||sync(p).includes(n.id));
+    const connected=(p,n)=>available(p)&&(n.free||knows(p,byId.get(n.parents[0])));
+    const canLearn=(p,n)=>byId.get(n.id)===n&&connected(p,n)&&!knows(p,n)&&points(p)>0;
+    const canRefund=(p,n)=>byId.get(n.id)===n&&!n.free&&knows(p,n)&&
+      (n.depth===3||!knows(p,nodes[n.index+1]));
+    function learn(p,n){
+      if(state!=='world'||!canLearn(p,n))return false;
+      p.wrathTree.nodes.push(n.id);
+      return true;
+    }
+    function refund(p,n){
+      if(state!=='world'||!canRefund(p,n))return false;
+      p.wrathTree.nodes=p.wrathTree.nodes.filter(id=>id!==n.id);
+      return true;
+    }
+    function skill(p,i){
+      const base=skills[i];
+      if(!base)return;
+      const owned=sync(p),rules={};
+      for(const n of nodes){
+        if(n.skill===i&&owned.includes(n.id))Object.assign(rules,n.rules);
+      }
+      if(!Object.keys(rules).length)return base;
+      const bonus=current()?.p===p&&(
+        (rules.bonus==='weak'&&enemyStatus==='WEAK')||
+        (rules.bonus==='afflicted'&&!!enemyStatus)||
+        (rules.bonus==='execute'&&foeHP*2<=foeMax)
+      );
+      const power=base.power+(rules.add||0)+(bonus?rules.extra:0);
+      const vamp=rules.vamp??base.vamp;
+      const effects=[
+        ['Drain 100%.',rules.heal&&'Heal 8% max HP.',rules.veil&&'Restore Veil at half HP or less.'],
+        ['Weaken.',rules.sap&&'Drain 2 PP per move.',rules.bonus&&'+15 power vs. weakened foes.'],
+        ['Poison.',rules.siphon&&'Recover the poison damage as HP.'],
+        [rules.bonus?'+16 power vs. afflicted foes.':'Collapse a black sun.'],
+        ['Burn.',rules.cloak&&'Burned foes deal 20% less attack damage.'],
+        [rules.bonus?'+25 power vs. foes at half HP or less.':'Cross two shadow blades.']
+      ];
+      const description=(i?'Drain '+Math.round(vamp*100)+'%. ':'')+effects[i].filter(Boolean).join(' ');
+      return {...base,power,vamp,rules,description,move:[base.name,'primordial',power]};
+    }
+    return {nodes,byId,available,budget,points,sync,knows,connected,canLearn,learn,canRefund,refund,skill};
+  })();
   let session=null,spentEncounter=null,themeEncounter=null,theme=null,themeEnabled=true,themeNeedsGesture=false;
   const themeSources={berserk:'audio/void-core.mp3',keyMaster:'audio/prim-dark.mp3'};
   const themeTracks=new Map();
@@ -65,6 +174,11 @@ const Wrath = (() => {
   window.addEventListener('keydown',retryTheme,true);
   window.addEventListener('pagehide',stopTheme);
   const current=()=>session && session.seq===seq && state==='battle' && session.p===team[active] ? session : null;
+  const basePower=combatPower;
+  combatPower=function(from,m,p){
+    const scale=basePower(from,m,p);
+    return from==='enemy'&&enemyStatus==='BURN'&&current()?.curse?.cloak?scale*.8:scale;
+  };
   function spent() {
     return state==='battle' && spentEncounter===seq;
   }
@@ -93,6 +207,8 @@ const Wrath = (() => {
     const s=current();
     if(!s || s.frenzy || busy) return;
     if(s.left<=0){expire();return;}
+    // Freeze the displayed power and its conditions through the damage tick.
+    s.skills=skills.map(k=>tree.skill(s.p,k.i));
     s.until=performance.now()+s.left;
     menu='moves';
     msg='Sin of Wrath  /  Choose a Berserk skill.';
@@ -109,6 +225,7 @@ const Wrath = (() => {
   }
   function awaken(p) {
     const s=session={p,seq,start:performance.now(),frenzy:true,left:limit,until:0,hits:0,healed:0};
+    s.skills=skills.map(k=>tree.skill(p,k.i));
     p.status='';p.hp=1;
     busy=true;menu='moves';keys.clear();
     fx={from:'player',type:'primordial',move:'Sin of Wrath',start:s.start,dur:surgeMs};
@@ -142,13 +259,24 @@ const Wrath = (() => {
     if(s) {
       p.hp=Math.max(1,p.hp);
       p.status='';
-      const skill=from==='player' && skills.find(k=>k.name===move?.[0]);
+      const skill=from==='player' && s.skills.find(k=>k.name===move?.[0]);
       if(skill && before>foeHP){
-        const damage=before-foeHP;
-        const heal=drain(p,damage,skill.vamp);
-        if(foeHP>0 && skill.status) enemyStatus=skill.status;
+        const damage=before-foeHP,rule=skill.rules||{};
+        const veil=rule.veil&&p.hp*2<=p.max;
+        if(veil)p.shield=false;
+        const heal=drain(p,damage,skill.vamp)+(rule.heal?drain(p,p.max,rule.heal):0);
+        if(foeHP>0 && skill.status){
+          enemyStatus=skill.status;
+          s.curse=rule;
+        }
+        if(foeHP>0&&rule.sap){
+          for(const name of Object.keys(foePP))foePP[name]=Math.max(0,foePP[name]-rule.sap);
+        }
         if(fx) fx.healed=heal;
-        msg=skill.name+'  /  '+damage+' DMG  /  Vamp +'+heal+' HP';
+        msg=skill.name+'  /  '+damage+' DMG  /  Vamp +'+heal+' HP'+(veil?'  /  Veil restored':'');
+      } else if(from==='enemy'&&before>foeHP&&enemyStatus==='POISON'&&s.curse?.siphon){
+        const heal=drain(p,before-foeHP,1);
+        msg='Thirsting Roots  /  Poison +'+heal+' HP';
       } else if(from==='enemy' && p.hp===1) msg='Immortal  /  The Core holds at 1 HP.';
       return false;
     }
@@ -163,7 +291,7 @@ const Wrath = (() => {
     if(left<=0){expire();return false;}
     s.left=left;s.until=0;
     chime(i);
-    strike('player',skills[i].move,enemyTurn);
+    strike('player',s.skills[i].move,enemyTurn);
     return true;
   }
   function aura(t){
@@ -203,5 +331,5 @@ const Wrath = (() => {
     if(seq!==before){session=null;stopTheme();}
     return result;
   };
-  return {current,resolve,resume,choose,aura,effect,eligible,spent,skills,quiet,surgeMs,limit,musicActive,syncMusic,toggleTheme};
+  return {current,resolve,resume,choose,aura,effect,eligible,spent,skills,tree,quiet,surgeMs,limit,musicActive,syncMusic,toggleTheme};
 })();

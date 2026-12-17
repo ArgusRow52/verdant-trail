@@ -1,4 +1,4 @@
-# Verdant Trail v1.5 — editable development project
+# Verdant Trail v1.6 — editable development project
 
 Private, noncommercial Pokémon-inspired fan RPG prototype. The game is a browser-based JavaScript/Canvas application with model-rendered sprites, procedural animation, synthesized audio and a cinematic VFX system. No ROM or emulator is required.
 
@@ -21,15 +21,15 @@ Open http://127.0.0.1:8080 in your browser. Use the same URL each session for co
 
 ## Controls
 
-- WASD / arrows: move; Z / Enter: interact; 1–4: battle actions; Esc: back.
-- M: trainer menu; P: Primordial Arts (developer companion); Space: dodge.
+- Move with **WASD** or the arrow keys. Interact with **Z** or **Enter**. Use **1–4** for the main battle commands, **1–6** for attacks and **Esc** to go back.
+- **M** opens the trainer menu. **P** opens the developer companion’s skill trees. Tap the center eye or press **E** to switch trees. Press **Space** to dodge.
 - B: Bond Awakening; Q: signature attack; N: music; V: enhanced SFX; X: cinematic VFX.
 - Nocturne's End is DarkNox's signature, unlocked at level 15 after evolution, not a normal equipped attack.
 - Primordial Mimikyu uses three Meshy models: base at level 5 (unsuffixed archive), first evolution at level 15 (1), second evolution at level 25 (2). Older evolved saves keep the first evolution and unlock the second on meeting its level requirement.
 
 ## Battle wheel and collections
 
-Choose **Fight** or press **1** at the main battle prompt. Point at a segment to see the move, its power, remaining PP and match-up. Click to use it or step around the wheel with the arrow keys and confirm with **Z** or **Enter**. Keys **1–4** use the equipped attacks directly. **5** opens the bag, **6** shows the party and **7** returns to the commands.
+Choose **Fight** or press **1** at the main battle prompt. Point at a segment to see the move, its power, remaining PP and match-up. Click to use it or step around the wheel with the arrow keys and confirm with **Z** or **Enter**. All six segments are attacks. Keys **1–6** use them clockwise from the top. Close the wheel with **Esc** or the cross to reach **Bag**, **Pokémon** and **Run** on the main battle menu. The two new attack slots apply to every player partner. Opponents retain their original moves.
 
 Press **M** in the world to open the trainer menu. Use the party, storage, Pokédex and bag tabs to inspect a partner or item. The selected card shows the available action. The numbers on inventory tiles show quantities. Select a partner before using the switch action. **Esc** goes back.
 
@@ -41,7 +41,9 @@ Follow Whispering Forest into Forgotten Cave. The violet arch at the north wall 
 The Core grants **Sin of Wrath** and **Vamp** only to Primordial Mimikyu, including its evolved form, with one activation per battle, shared by the party. Regular Mimikyu keeps Disguise and cannot use the Berserk attacks or spend the activation.
 
 - **Sin of Wrath** interrupts the first lethal hit after the Core is claimed. The wheel glitches for 1.5 seconds while Mimikyu delivers six automatic strikes. HP cannot fall below one while Berserk is active.
-- **Vamp** restores HP from damage actually dealt, capped at full health. The automatic hits and Crimson Fang return 100%, Vein Chain returns 65% and weakens, Briar Reign returns 55% and poisons, Wrath Eclipse returns 35%, Ashen Hex returns 45% and burns, and Hollow Rend returns 50%.
+- **Vamp** restores HP from damage actually dealt, capped at full health. Before upgrades, the automatic hits and Crimson Fang return 100%, Vein Chain returns 65% and weakens, Briar Reign returns 55% and poisons, Wrath Eclipse returns 35%, Ashen Hex returns 45% and burns, and Hollow Rend returns 50%.
+
+Tap the center eye in Primordial Arts or press **E** to inspect the Berserk tree. Before taking the Core you can preview every attack. Claiming it grants six root attacks and unlocks six paths of three permanent upgrades. Each upgrade costs one Wrath point. The companion earns three at level 5 and one each level through level 20, including levels gained before finding the Core. Refund upgrades from the end of a path. Their effects apply automatically during Berserk. Purchased IDs save separately in `wrathTree.nodes` (version 1).
 
 Use **1–6**, the arrow keys, or click a slice to select one of six temporary attacks. The wheel stays available for 12 seconds of choosing moves, with no round cap, or until the fight ends. Attack animations and enemy turns pause the countdown. The original equipment, move PP and skill tree stay intact. **Prim Dark** plays for the Key Master. When Berserk triggers, **Void Core** replaces the current music and loops if needed until the fight ends. Press **N** to mute or unmute the encounter track.
 
@@ -55,13 +57,18 @@ The quest unlock saves in `extra.nightmare`; the charge is tracked only for the 
 
 In the overworld, bring the developer companion into the party, finish any dialogue, then press **P**, choose **Primordial arts** from the trainer menu, or click **Skill tree**. This works with any nickname. The tree has ten battle skills each in Darkness, Nightmare, Illusion, Charms and Quasar.
 
-- At level 5 the companion knows four skills and has three points. It earns two more points per level through level 24. The original nine skills are automatic level rewards, including the four starters. Each of the other 41 costs one point and requires its displayed level and a path from **one** connected parent, if present.
+- At level 5 the companion has six starter skills and three points. It earns two more points per level through level 23. Five later skills arrive automatically. Each of the other 39 costs one point and requires its displayed level and a path from **one** connected parent, if present.
+- Four-slot saves retain their equipped skills in order. Dream Needle and Dusk Crescent are now free. If either move was already equipped, another unused starter fills its new slot. Previously spent points for these two skills return to the available pool, up to the 39-point cap.
 - Select a node to read its rules and preview the cast, even while locked. Use the arrows or WASD to navigate, brackets to cycle, and Enter or Z to activate the selected skill. On small screens, use the five branch tabs. Expand, pause and replay controls affect the preview only.
-- Choose **Equip skill**, then pick a slot. Keys 1–4 assign a learned skill directly. Assigning an equipped skill to another slot swaps them. In battle select **Fight** and use the same slot number. The separate Q signature still requires evolution.
+- Choose **Equip skill**, then pick a slot. Keys 1–6 assign a learned skill directly. Assigning an equipped skill to another slot swaps them. In battle select **Fight** and use the same slot number. The separate Q signature still requires evolution.
 - A purchased skill can be refunded once unequipped, as long as its removal leaves a valid path to every other purchase. Re-equipping or re-learning a move preserves spent PP. Visit a healing station to replenish it.
 - Escape cancels a slot choice, closes an expanded preview or returns to the previous screen. X outside the tree toggles cinematic effects. Reduced-motion settings start previews paused and simplify these attacks in battle.
 
 The existing developer save retains slot names, HP and PP. Each companion stores purchased IDs in `artTree.nodes` (version 1). IDs are permanent and must not be renumbered when editing the catalog. Remaining points and free rewards are derived from level. Changes save immediately through the existing adventure slot. Loading older adventures preserves valid equipped moves. New level rewards never replace the player's choices.
+
+## Ultimate cinematics
+
+Choose **Preview ultimate** in either skill tree to watch its cinematic without starting combat or spending a turn. **Nocturne's End** uses the evolved companion’s Q signature. **Wrath Eclipse** is the fourth Berserk attack. Their scenes use the existing Meshy animation frames, a summoned skyline, moving water, binding rings and an eclipsed eye. Damage lands at 64% of each cast. The normal signature lasts 5.45 seconds and the Berserk version lasts 4.12 seconds. With reduced motion or cinematic effects off, the game plays a shorter 1.25-second version.
 
 ## Editable source map
 
@@ -87,6 +94,7 @@ The existing developer save retains slot names, HP and PP. Each companion stores
 | v15-field.js / v15-field.css | Trainer menu, party and Pokédex cards, item grids, battle controls and attack wheel |
 | v15-items.js | Item illustrations and battle icons |
 | v15-castle.js | Castle maps, shadow encounters, shrine and saved quest progress |
+| v16-domain.js | Nocturne's End and Wrath Eclipse camera, artwork, sound cues and preview renderer |
 | v15-wrath.js / v15-wrath-fx.js | Lethal hit handling, temporary attacks, life drain, timing and battle effects |
 | models/ | Original downloaded editable model files (FBX, OBJ, SMD, DAE), source archives and textures |
 | blender/ | Editable Blender scene exports with cameras, materials and source geometry |
@@ -138,6 +146,10 @@ node test-v13.js
 node test-v14.js
 node test-v15-castle.js
 node test-v15.js
+node test-v16-slots.js
+node test-v16-wrath.js
+node test-v16-domain.js
+node android/test_touch.js
 ```
 
 These tests cover staged gameplay and simulated drawing operations. Browser previews and audio listening remain useful for visual/audio QA.

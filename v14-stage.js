@@ -107,10 +107,19 @@ const NoxStage = (() => {
     }
     g.restore();
   }
-  function preview(canvas,s,f) {
+  function preview(canvas,s,f,{berserk=false,signature=false,stage=0}={}) {
     onCanvas(canvas.getContext('2d'),()=>{
       g.setTransform(canvas.width/480,0,0,canvas.height/235,0,0);
-      g.drawImage(night(s),0,0,480,235);
+      if(signature || (berserk && s.skill===3)){
+        NoxDomain.preview(g,f,berserk,stage);
+        return;
+      }
+      if(berserk){
+        g.fillStyle='#0a0715';
+        g.fillRect(0,0,480,235);
+        WrathFX.aura(250+f*moveSpecs[Wrath.skills[s.skill].name][1]);
+        s={...s,color:'#ff4366'};
+      }else g.drawImage(night(s),0,0,480,235);
       const glow=1-Math.min(1,Math.abs(f-.64)*10);
       const y=151+3*Math.sin(f*TAU13);
       vglow(132,y,52,s.color,.42);
@@ -131,7 +140,8 @@ const NoxStage = (() => {
       vline(points,'#d0deff',1);
       voval(0,0,25,6,s.color,1,.85,-.4);
       g.restore();
-      cast(s,f);
+      if(berserk) WrathFX.cast(s.skill,f);
+      else cast(s,f);
     });
   }
   return {backdrop,cast,preview,still};

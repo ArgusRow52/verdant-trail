@@ -55,11 +55,18 @@ const FieldUI = (() => {
     'Moonblast':'Moonlight strikes the foe and may leave it weakened.','Play Rough':'A fierce attack that can weaken the foe.',
     'Shadow Sneak':'Slip through the shadows to strike the foe.','Shadow Claw':'Cut the foe with a spectral claw.',
     'Confuse Ray':'Confuse the foe with a flickering beam.','Will-O-Wisp':'Burn the foe with spectral fire.',
-    Hypnosis:'Lull the foe to sleep.',Swift:'Strike with a shower of stars.'
+    Hypnosis:'Lull the foe to sleep.',Swift:'Strike with a shower of stars.',
+    'Sludge Bomb':'Launch toxic sludge with a 35% chance to poison the foe.',
+    'Dazzling Gleam':'Flood the battlefield with brilliant fairy light.',
+    'Aura Sphere':'Drive a sphere of fighting energy into the foe.',
+    'Iron Tail':'Slam the foe with a hardened tail.',
+    'Night Shade':'Draw a wave of darkness across the foe.',
+    'Electro Ball':'Launch a sphere of concentrated electricity.',
+    Psychic:'Strike with a burst of psychic force.'
   };
   function choices(p,rage){
-    if(rage) return Wrath.skills.map(k=>({...k,icon:symbol(k.glyph),type:'Berserk',cost:'Vamp '+Math.round(k.vamp*100)+'%'}));
-    const moves=p.d.moves.map(m=>{
+    if(rage) return Wrath.current().skills.map(k=>({...k,icon:symbol(k.glyph),type:'Berserk',cost:'Vamp '+Math.round(k.vamp*100)+'%'}));
+    return p.d.moves.map(m=>{
       const [name,,power]=m,art=NoxArts.byName.get(name);
       const type=art?art.branch:moveElement(m,p);
       const icon=art?sign(art):symbol(({'Quick Attack':'run',Slash:'fight','Shadow Claw':'fang',Swift:'fairy','Shadow Sneak':'dark'})[name]||type.toLowerCase());
@@ -67,40 +74,34 @@ const FieldUI = (() => {
       const description=art?.description||standard[name]||'Strike with '+type+' energy.';
       return {name,power,type,icon,description,eff,cost:(p.pp[name]??0)+' / '+(movePP[name]||15)+' PP',disabled:!(p.pp[name]>0)};
     });
-    return moves.concat([
-      {name:'Bag',icon:symbol('bag'),type:'Items',description:'Use a Potion or choose a capture orb from your bag.'},
-      {name:'Party',icon:symbol('swap'),type:'Pokémon',description:'Inspect your partners or switch to another one.'},
-      {name:'Back',icon:symbol('back'),type:'Commands',description:'Return to the main battle commands.'}
-    ]);
   }
   function showAction(i) {
     const a=actions[i];
     if(!a)return;
     hot=i;
     wheel.querySelectorAll('[data-i]').forEach(e=>e.classList.toggle('on',Number(e.dataset.i)===i));
-    const detail=a.power==null?'':a.eff===0?'No effect':a.eff>1?'Super effective':a.eff<1?'Resisted':'';
+    const detail=a.eff===0?'No effect':a.eff>1?'Super effective':a.eff<1?'Resisted':'';
     $('#v-heart').innerHTML='<strong>'+safe(a.name)+'</strong><small>'+safe(a.cost||a.type)+'</small>';
     $('#v-class').innerHTML=a.icon+'<span>'+safe(a.type)+'</span>';
     cast.querySelector('h2').textContent=a.name;
-    $('#v-values').innerHTML=a.power==null?'':`<span>Power <b>${a.power||'—'}</b></span><span>${safe(a.cost)}</span>`;
+    $('#v-values').innerHTML=`<span>Power <b>${a.power||'—'}</b></span><span>${safe(a.cost)}</span>`;
     cast.querySelector('p').innerHTML=safe(a.description)+(detail?'<em>'+detail+'</em>':'');
-    $('#v-commit').textContent=a.disabled?'No PP left':a.power==null?a.name:'Use skill';
+    $('#v-commit').textContent=a.disabled?'No PP left':'Use skill';
     $('#v-commit').disabled=!!a.disabled;
   }
   function commit(i){
     if(busy||menu!=='moves'||!actions[i])return;
     showAction(i);
     if(actions[i].disabled) return;
-    if(i<4||Wrath.current()) select(i);
-    else menu=['bag','team','root'][i-4];
+    select(i);
     c.focus({preventScroll:true});
   }
   $('#v-commit').onclick=()=>commit(hot);
   $('#v-cancel').onclick=()=>{if(!Wrath.current()&&!busy)menu='root';};
   function buildWheel(p,rage) {
     actions=choices(p,rage);
-    // Normal commands start down-left. Temporary moves start up-left.
-    const n=actions.length, step=TAU/n, start=rage?(n===4?-Math.PI*.75:-Math.PI/2):Math.PI/2+step;
+    // Both loadouts begin at twelve o'clock and advance clockwise.
+    const n=actions.length, step=TAU/n, start=-Math.PI/2;
     const dir=i=>start+step*i;
     let svg=`<svg class="v-dial" viewBox="0 0 500 500">
       <defs><linearGradient id="vt-brass" x2=".8" y2="1">
@@ -231,7 +232,7 @@ const FieldUI = (() => {
   function roster(){
     if(view==='bag'||view==='shop')return itemList();
     const inDex=view==='dex',starter=view==='starter';
-    const list=starter?dex.slice(0,4).map(d=>({d})):inDex?dex.map(d=>d.id===DEV_ID?([...team,...storage].find(p=>p.d.id===DEV_ID)||{d}):{d}):view==='storage'?[...team,...storage]:team;
+    const list=starter?dex.slice(0,4).map(d=>({d:partyMoveSets.get(d.id).base})):inDex?dex.map(d=>d.id===DEV_ID?([...team,...storage].find(p=>p.d.id===DEV_ID)||{d}):{d}):view==='storage'?[...team,...storage]:team;
     return list.map((p,i)=>{
       const d=p.d,seen=!inDex||seenDex.has(d.id),caught=caughtDex.has(d.id);
       const name=seen?d.name:'Unknown',lead=!starter&&!inDex&&i===active;
@@ -443,7 +444,7 @@ const FieldUI = (() => {
     }
     if(menu!=='moves')return;
     if(k==='escape'){trap();back();return;}
-    if(!['arrowup','arrowright','arrowleft','arrowdown','w','a','s','d','enter','z',' ','1','2','3','4','5','6','7'].includes(k))return;
+    if(!['arrowup','arrowright','arrowleft','arrowdown','w','a','s','d','enter','z',' ','1','2','3','4','5','6'].includes(k))return;
     trap();
     if(!lastWheel||menuLayer.hidden)battleUI(performance.now());
     if(confirm){
@@ -451,8 +452,8 @@ const FieldUI = (() => {
         if(document.activeElement===$('#v-cancel'))back();
         else commit(hot);
       }
-    } else if(/^[1-7]$/.test(k)){
-      if(!e.repeat&&(!s||+k<=Wrath.skills.length))commit(+k-1);
+    } else if(/^[1-6]$/.test(k)){
+      if(!e.repeat)commit(+k-1);
     } else {
       const dir=['arrowright','arrowdown','s','d'].includes(k)?1:-1;
       showAction((hot+dir+actions.length)%actions.length);
