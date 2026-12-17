@@ -43,7 +43,7 @@ The Core grants **Sin of Wrath** and **Vamp** only to Primordial Mimikyu, includ
 - **Sin of Wrath** interrupts the first lethal hit after the Core is claimed. The wheel glitches for 1.5 seconds while Mimikyu delivers six automatic strikes. HP cannot fall below one while Berserk is active.
 - **Vamp** restores HP from damage actually dealt, capped at full health. The automatic hits and Crimson Fang return 100%, Vein Chain returns 65% and weakens, Briar Reign returns 55% and poisons, Wrath Eclipse returns 35%, Ashen Hex returns 45% and burns, and Hollow Rend returns 50%.
 
-Use **1–6**, the arrow keys, or click a slice to select one of six temporary attacks. They disappear when the battle ends, after three rounds or after a total of 12 seconds spent choosing attacks, whichever comes first. Attack animations and enemy turns pause the countdown. The original equipment, move PP and skill tree stay intact.
+Use **1–6**, the arrow keys, or click a slice to select one of six temporary attacks. The wheel stays available for 12 seconds of choosing moves, with no round cap, or until the fight ends. Attack animations and enemy turns pause the countdown. The original equipment, move PP and skill tree stay intact. **Void Core** starts when Berserk triggers, loops if needed until the fight ends, and can be muted with **N** during that battle.
 
 The quest unlock saves in `extra.nightmare`; the charge is tracked only for the current encounter. It recharges at the start of the next battle, not when switching partners, healing or when Berserk expires. Older saves keep the Core and ignore the old adventure-wide spent flag.
 

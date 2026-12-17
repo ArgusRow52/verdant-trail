@@ -165,7 +165,7 @@ const FieldUI = (() => {
       if(frenzy&&!Wrath.quiet() && hot!==pulse) showAction(pulse);
       const left=frenzy?clamp((t-s.start)/Wrath.surgeMs):clamp((s.until-t)/Wrath.limit);
       $('#v-meter strong').textContent=frenzy?'Sin of Wrath  ·  '+s.hits+' / 6':
-        'Berserk  ·  '+s.rounds+(s.rounds===1?' turn':' turns')+'  ·  '+(left*12).toFixed(1)+' s';
+        'Berserk  ·  '+(left*12).toFixed(1)+' s';
       $('#v-meter i').style.width=left*100+'%';
     }
   }
@@ -397,7 +397,7 @@ const FieldUI = (() => {
   opener.onclick=()=>{if(overlay)overlay=null;else openOverlay('menu');};
   $('footer').insertBefore(opener,$('#open-arts'));
   function sync(t){
-    syncBook();renderDrawer();
+    Wrath.syncMusic();syncBook();renderDrawer();
     opener.hidden=state!=='world'||!!dialogue||!!evolution||!!primordialEvolution;
     stage.hidden=state!=='battle';
     if(!stage.hidden)battleUI(t);

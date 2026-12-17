@@ -12,7 +12,12 @@ let frames=0;
 
 function boot(withUI=false){
   let time=3000;
-  const timers=[],elements=new Map(),depths=[],wheelKeys=[];
+  const timers=[],elements=new Map(),depths=[],wheelKeys=[],tracks=[];
+  class AudioMock{
+    constructor(src){this.src=src;this.paused=true;this.currentTime=0;this.plays=0;tracks.push(this);}
+    play(){this.paused=false;this.plays++;}
+    pause(){this.paused=true;}
+  }
   function advance(ms){
     const end=time+ms;
     assert(ms>=0);
@@ -76,7 +81,7 @@ function boot(withUI=false){
       wheelKeys.forEach(fn=>fn({key,altKey:false,ctrlKey:false,metaKey:false,repeat:false,
         stopImmediatePropagation:noop,preventDefault:noop}));
     },
-    assert,advance,balanced(){assert(depths.every(d=>!d.length),'Canvas stack leak');frames++;}
+    Audio:AudioMock,tracks,assert,advance,balanced(){assert(depths.every(d=>!d.length),'Canvas stack leak');frames++;}
   });
   const run=(src,filename='wrath scenario')=>vm.runInContext(src,env,{filename});
   const uiScripts=['v14-glyphs.js','v15-items.js','v15-field.js'];
@@ -252,7 +257,6 @@ test(function(){
   assert(s.frenzy && busy && now()-s.start===1499);
   advance(1);
   assert(!s.frenzy && !busy && menu==='moves' && !fx);
-  assert.equal(s.rounds,3);
   assert.equal(s.until-now(),12000);
   assert.equal(JSON.stringify(p.pp),pp);
   assert.equal(s.healed,p.hp-1);
@@ -268,11 +272,11 @@ test(function(){
   assert.equal(Wrath.skills.length,6);
   assert.equal(Wrath.skills[4].name,"Ashen Hex");
   assert.equal(Wrath.skills[5].name,"Hollow Rend");
-  for(const [run,picks] of [[0,[0,1,2]],[1,[3,5,4]]]){
+  for(const [run,picks] of [[0,[0,1,2,0]],[1,[3,5,4,5,4]]]){
     const p=start('spells-'+run,'dev');
     const baseline=JSON.stringify([p.pp,p.arts,p.d.moves]);
     if(run){p.formStage=2;ensureMon(p);assert(p.formStage===2 && Wrath.eligible(p));}
-    duel();hit();frenzy();advance(1500);
+    duel(1000);hit();frenzy();advance(1500);
     const s=Wrath.current();
     for(const [j,i] of picks.entries()){
       const skill=Wrath.skills[i];
@@ -282,7 +286,6 @@ test(function(){
       select(i);
       assert.equal(fx.move,skill.name);
       assert(s.until===0 && busy);
-      assert.equal(s.rounds,2-j);
       const ms=fx.dur, impact=Math.round(ms*.64);
       advance(impact);sample();
       const heal=Math.round((prior-foeHP)*[1,.65,.55,.35,.45,.5][i]);
@@ -297,12 +300,11 @@ test(function(){
       advance(duration+430);
       assert.equal(p.hp,1,'Temporary immortality missed a lethal counterattack');
       assert(!busy && !fx);
-      if(j<2){
-        assert.equal(s.until-now(),12000-(j+1)*390,'Cast time used up selection time');
-        assert.equal(Wrath.current(),s);
-      }
+      assert.equal(s.until-now(),12000-(j+1)*390,'Cast time used up selection time');
+      assert.equal(Wrath.current(),s,'Berserk ended before the full timer');
       assert.equal(JSON.stringify([p.pp,p.arts,p.d.moves]),baseline);
     }
+    advance(12000-picks.length*390);
     assert(!Wrath.current() && menu==='root');
     assert(Wrath.spent());
   }
@@ -365,6 +367,27 @@ test(function(){
   }
 });
 
+test(function(){
+  const existing=tracks[0],plays=existing.plays;
+  start('music-cycle','dev');duel();
+  assert(!Wrath.musicActive() && existing.paused);
+  hit();frenzy();
+  const track=tracks[0];
+  assert.equal(track.src,'audio/void-core.mp3');
+  assert(track.loop&&!track.paused&&Wrath.musicActive());
+  assert.equal(track.plays,plays+1);
+  advance(13500);
+  assert(!Wrath.current()&&!track.paused&&Wrath.musicActive(),'Track stopped when Berserk expired');
+  track.currentTime=14;
+  toggleMusic();assert(track.paused&&track.currentTime===14);
+  toggleMusic();assert(!track.paused&&track.currentTime===14);
+  finish('Won!',true);
+  assert(!Wrath.musicActive()&&track.paused&&track.currentTime===0);
+  advance(1000);duel();hit();frenzy();
+  assert(!track.paused&&track.currentTime===0);
+  reset();assert(track.paused&&!Wrath.musicActive());
+});
+
 boot(true)(function(){
   const marks=()=>document.querySelector('#v-wheel').querySelectorAll('[data-i]');
   const rage=id=>{
@@ -386,4 +409,4 @@ boot(true)(function(){
   assert(marks()[4].label.includes('Bag')&&marks()[5].label.includes('Party'));
   key('5');assert.equal(menu,'bag');
 });
-console.log('PASS v1.5: Primordial-only Wrath, regular Mimikyu exclusion, both Primordial forms, status KOs, timed flurry, drain, 6 skills, wheel click and keyboard, immortality, expiry, per-battle recharge, legacy save migration and isolation and '+frames+' balanced effect frames.');
+console.log('PASS v1.5: Primordial-only Wrath, regular Mimikyu exclusion, both Primordial forms, status KOs, timed flurry, drain, 6 skills, wheel click and keyboard, music through fight end, full 12-second selection and expiry, per-battle recharge, legacy save migration and isolation and '+frames+' balanced effect frames.');

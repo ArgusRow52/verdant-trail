@@ -19,7 +19,46 @@ const Wrath = (() => {
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const quiet=()=>!!reduced?.matches||!cinematicVfx;
   const eligible=p=>p?.d?.id===DEV_ID;
-  let session=null,spentEncounter=null;
+  let session=null,spentEncounter=null,themeEncounter=null,theme=null,themeEnabled=true,themeNeedsGesture=false;
+  function musicActive(){return state==='battle'&&themeEncounter===seq;}
+  function playTheme(){
+    if(!musicActive()||!themeEnabled||!theme)return;
+    themeNeedsGesture=false;
+    const token=themeEncounter;
+    try {
+      Promise.resolve(theme.play()).catch(error=>{
+        if(musicActive()&&themeEncounter===token&&themeEnabled&&error?.name==='NotAllowedError')themeNeedsGesture=true;
+      });
+    } catch(error){themeNeedsGesture=error?.name==='NotAllowedError';}
+  }
+  function stopTheme(){
+    themeEncounter=null;themeNeedsGesture=false;
+    if(theme){theme.pause();theme.currentTime=0;}
+  }
+  function startTheme(){
+    if(typeof Audio!=='function')return;
+    if(!theme){
+      theme=new Audio('audio/void-core.mp3');
+      theme.preload='auto';theme.loop=true;theme.volume=.65;
+    }
+    themeEncounter=seq;theme.currentTime=0;
+    playTheme();
+  }
+  function syncMusic(){
+    if(themeEncounter!==null&&!musicActive())stopTheme();
+  }
+  function toggleTheme(){
+    if(!musicActive())return false;
+    themeEnabled=!themeEnabled;
+    if(themeEnabled)playTheme();
+    else{themeNeedsGesture=false;theme.pause();}
+    alert('Berserk music '+(themeEnabled?'on':'off'));
+    return true;
+  }
+  const retryTheme=()=>{if(themeNeedsGesture)playTheme();};
+  window.addEventListener('pointerdown',retryTheme,true);
+  window.addEventListener('keydown',retryTheme,true);
+  window.addEventListener('pagehide',stopTheme);
   const current=()=>session && session.seq===seq && state==='battle' && session.p===team[active] ? session : null;
   function spent() {
     return state==='battle' && spentEncounter===seq;
@@ -48,7 +87,7 @@ const Wrath = (() => {
   function resume(){
     const s=current();
     if(!s || s.frenzy || busy) return;
-    if(s.left<=0 || s.rounds===0){expire();return;}
+    if(s.left<=0){expire();return;}
     s.until=performance.now()+s.left;
     menu='moves';
     msg='Sin of Wrath  /  Choose a Berserk skill.';
@@ -64,11 +103,12 @@ const Wrath = (() => {
     return heal;
   }
   function awaken(p) {
-    const s=session={p,seq,start:performance.now(),frenzy:true,rounds:3,left:limit,until:0,hits:0,healed:0};
+    const s=session={p,seq,start:performance.now(),frenzy:true,left:limit,until:0,hits:0,healed:0};
     p.status='';p.hp=1;
     busy=true;menu='moves';keys.clear();
     fx={from:'player',type:'primordial',move:'Sin of Wrath',start:s.start,dur:surgeMs};
     msg='Sin of Wrath  /  Control lost!';
+    startTheme();
     for(let i=0;i<6;i++){
       later(()=>{
         if(s!==current() || !s.frenzy) return;
@@ -116,7 +156,7 @@ const Wrath = (() => {
     if(!s || s.frenzy || busy || !skills[i]) return false;
     const left=s.until-performance.now();
     if(left<=0){expire();return false;}
-    s.left=left;s.until=0;s.rounds--;
+    s.left=left;s.until=0;
     chime(i);
     strike('player',skills[i].move,enemyTurn);
     return true;
@@ -144,8 +184,14 @@ const Wrath = (() => {
   const baseSelect=select;
   select=function(i){if(current()){choose(i);return;}baseSelect(i);};
   const baseFinish=finish;
-  finish=function(...args){session=null;return baseFinish(...args);};
+  finish=function(...args){session=null;stopTheme();return baseFinish(...args);};
   const baseBegin=begin;
-  begin=function(...args){session=null;return baseBegin(...args);};
-  return {current,resolve,resume,choose,aura,effect,eligible,spent,skills,quiet,surgeMs,limit};
+  begin=function(...args){session=null;stopTheme();return baseBegin(...args);};
+  const resetButton=document.querySelector('#reset'),baseReset=resetButton.onclick;
+  resetButton.onclick=function(...args){
+    const before=seq,result=baseReset.apply(this,args);
+    if(seq!==before){session=null;stopTheme();}
+    return result;
+  };
+  return {current,resolve,resume,choose,aura,effect,eligible,spent,skills,quiet,surgeMs,limit,musicActive,syncMusic,toggleTheme};
 })();
