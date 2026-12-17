@@ -67,13 +67,13 @@ function scenario(){
     }
   }
   submitTrainerName('Rue');choose(2);dismiss();
-  assert(!C.core&&!C.key&&!C.spend()&&!C.progress);
+  assert(!C.core&&!C.key&&!C.progress);
   move('w',4);move('a',13);at('forest',27,9);
   move('a',14);move('w',7);move('d');move('w');at('cave',14,15);
   move('a');move('w',13);move('d');move('w');at('nightmare',14,14);
   dismiss();frame(stepClock());
   openOverlay('quest');assert(overlayRows().includes(C.progress));overlay=null;
-  move('w',7);interact();assert(dialogue&&!C.core&&!C.spend());dismiss();
+  move('w',7);interact();assert(dialogue&&!C.core);dismiss();
   move('s',2);move('d',9);at('nightmare',23,9);
   team[0].hp=3;interact();assert.equal(team[0].hp,team[0].max);dismiss();
   move('a',15);at('nightmare',9,9); // blocked until the guard falls
@@ -85,7 +85,7 @@ function scenario(){
   move('a',11);move('w',2);at('keywing',8,7);
   healFromBag();interact();flush();
   finish('Lost the duel.',false);flush();
-  assert(!C.key && !C.core && !C.spend());
+  assert(!C.key && !C.core);
   win('key-master');assert(C.key && !C.core && checkpoint().key);
   assert(!trainerDone && !badges && !caveCleared && !legendDefeated);
   reset();assert(!C.key && !C.core);assert(continueNamedAdventure('Rue'));
@@ -94,16 +94,15 @@ function scenario(){
   move('d',12);move('w',2);interact();dismiss();
   const id=C.runId;
   assert(id && checkpoint().core && checkpoint().runId===id);
-  interact();dismiss();assert.equal(C.runId,id);assert(!C.spent);
-  assert(C.spend() && !C.spend() && C.spent);
+  interact();dismiss();assert.equal(C.runId,id);
   move('s',9);at('cave',14,2);assert(saveGame());
   reset();submitTrainerName(DEV_TRIGGER);submitPokemonName('Nox');dismiss();
-  assert(!C.key && !C.core && !C.spent && !C.runId);
+  assert(!C.key && !C.core && !C.runId);
   reset();assert(continueNamedAdventure('Rue'));
-  assert(C.key && C.core && C.spent && C.runId===id && !C.spend());
+  assert(C.key && C.core && C.runId===id);
   unpackProgress({nightmare:{core:true,key:false,spent:true}});
-  assert(!C.core&&!C.spend(),'Cannot restore a Core without a key');
-  unpackProgress({});assert(!C.progress&&!C.key&&!C.core&&!C.spent&&!C.runId);
+  assert(!C.core,'Cannot restore a Core without a key');
+  unpackProgress({});assert(!C.progress&&!C.key&&!C.core&&!C.runId);
 }
 vm.runInContext('('+scenario.toString()+')()',realm);
 console.log('PASS Castle of Nightmare: navigation, two guards, failed duel, retry, keyed shrine, trait persistence, party healing and save isolation.');

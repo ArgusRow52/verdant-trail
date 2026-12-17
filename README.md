@@ -38,14 +38,14 @@ Press **M** in the world to open the trainer menu. Use the party, storage, Poké
 
 Follow Whispering Forest into Forgotten Cave. The violet arch at the north wall leads to the Castle of Nightmare. The eastern blue flame restores the party. Walk west and press **Z** beside each Void Sentry to challenge it, then defeat the Key Master in the west wing. Return to the main hall and interact with the northern shrine to claim the Core of Void.
 
-The Core grants **Sin of Wrath** and **Vamp** only to Primordial Mimikyu, including its evolved form, with one activation per saved adventure. Regular Mimikyu keeps Disguise and cannot use the Berserk attacks or spend the activation.
+The Core grants **Sin of Wrath** and **Vamp** only to Primordial Mimikyu, including its evolved form, with one activation per battle, shared by the party. Regular Mimikyu keeps Disguise and cannot use the Berserk attacks or spend the activation.
 
 - **Sin of Wrath** interrupts the first lethal hit after the Core is claimed. The wheel glitches for 1.5 seconds while Mimikyu delivers six automatic strikes. HP cannot fall below one while Berserk is active.
 - **Vamp** restores HP from damage actually dealt, capped at full health. The automatic hits and Crimson Fang return 100%, Vein Chain returns 65% and weakens, Briar Reign returns 55% and poisons, Wrath Eclipse returns 35%, Ashen Hex returns 45% and burns, and Hollow Rend returns 50%.
 
 Use **1–6**, the arrow keys, or click a slice to select one of six temporary attacks. They disappear when the battle ends, after three rounds or after a total of 12 seconds spent choosing attacks, whichever comes first. Attack animations and enemy turns pause the countdown. The original equipment, move PP and skill tree stay intact.
 
-The quest saves in `extra.nightmare`. On activation the game writes the spent flag to the matching checkpoint and records the adventure ID in browser storage, so reloading during the first attack still consumes the activation. Use the same browser profile and origin with storage enabled. If storage is blocked, progress can only be guaranteed within the current session.
+The quest unlock saves in `extra.nightmare`; the charge is tracked only for the current encounter. It recharges at the start of the next battle, not when switching partners, healing or when Berserk expires. Older saves keep the Core and ignore the old adventure-wide spent flag.
 
 </details>
 

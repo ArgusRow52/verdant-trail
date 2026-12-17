@@ -1,5 +1,5 @@
-/* Sin of Wrath belongs to one adventure, irrespective of the number of
-   eligible partners in the party. Temporary attacks never enter learned slots. */
+/* The Core has one charge per encounter, shared by the party.
+   Temporary attacks never enter learned slots. */
 const Wrath = (() => {
   const surgeMs=1500, limit=12000;
   const skills=[
@@ -19,26 +19,14 @@ const Wrath = (() => {
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const quiet=()=>!!reduced?.matches||!cinematicVfx;
   const eligible=p=>p?.d?.id===DEV_ID;
-  let session=null;
+  let session=null,spentEncounter=null;
   const current=()=>session && session.seq===seq && state==='battle' && session.p===team[active] ? session : null;
-  const ledger=()=>identitySlot()+'-spent-void';
   function spent() {
-    if(NightmareCastle.spent) return true;
-    try {return !!NightmareCastle.runId && localStorage.getItem(ledger())===NightmareCastle.runId;}
-    catch {return false;}
+    return state==='battle' && spentEncounter===seq;
   }
-  // The adventure serializer only runs outside combat. Patch the matching
-  // checkpoint immediately so quitting during the first blow cannot rearm it.
   function consume() {
-    if(!NightmareCastle.core || spent() || !NightmareCastle.spend()) return false;
-    try {localStorage.setItem(ledger(),NightmareCastle.runId);} catch {}
-    try {
-      const d=JSON.parse(localStorage.getItem(identitySlot())||'null');
-      if(d?.extra?.nightmare?.runId===NightmareCastle.runId){
-        d.extra.nightmare.spent=true;
-        localStorage.setItem(identitySlot(),JSON.stringify(d));
-      }
-    } catch {} // session and next adventure save retain the spent flag
+    if(state!=='battle'||!NightmareCastle.core||spent())return false;
+    spentEncounter=seq;
     return true;
   }
   function chime(i){

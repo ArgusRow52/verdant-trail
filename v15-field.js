@@ -205,7 +205,7 @@ const FieldUI = (() => {
       ['coins','Coins',coins,'#f3c566','Spend these at the Poké Mart in Verdant Village.']
     ];
     if(NightmareCastle.key&&!NightmareCastle.core)list.push(['key','Nightmare Key',1,'#d196ff','The Key Master’s seal. Opens the way to the Core of Void.']);
-    if(NightmareCastle.core)list.push(['core','Core of Void',1,'#ff556d',Wrath.spent()?'The Core has fallen silent.':'A pulse in the dark. Only Primordial Mimikyu can awaken Sin of Wrath and Vamp.']);
+    if(NightmareCastle.core)list.push(['core','Core of Void',1,'#ff556d',Wrath.spent()?'The Core is spent for this battle. It recharges next battle.':'Ready. Primordial Mimikyu can awaken Sin of Wrath and Vamp once per battle.']);
     return (store?[list[1],list[0],list[2],list[3]]:list).map(([id,name,count,color,description],i)=>{
       const price=martPrices[id];
       let button='',reason='';
@@ -285,7 +285,7 @@ const FieldUI = (() => {
       seen?`<p>${safe(p.level?abilities[d.id]||d.type:hints[d.type]||d.type)}</p>
         ${p.level?`<div class="v-detail-hp">${p.hp} / ${p.max} HP ${safe(p.status||'')}<div class="life"><i></i></div></div>`:
           `<span>Base HP ${d.hp} &nbsp; · &nbsp; ${safe(abilities[d.id]||d.type)}</span>`}
-        ${trait?'<span class="v-traits">Sin of Wrath · Vamp'+(Wrath.spent()?' · Dormant':'')+'</span>':''}
+        ${trait?'<span class="v-traits">Sin of Wrath · Vamp'+(Wrath.spent()?' · Spent this battle':'')+'</span>':''}
         ${!p.level&&view==='dex'?'':`<div class="v-tricks">${d.moves.map(m=>'<span>'+safe(m[0])+'</span>').join('')}</div>`}`:
         '<p>Encounter this Pokémon to reveal its entry.</p>';
     inspect.innerHTML=`

@@ -92,7 +92,7 @@ function fixtures(){
   const sample=()=>{frame(now());balanced();};
   const start=(id,starter=2)=>{
     reset();
-    assert(!NightmareCastle.core && !NightmareCastle.spent && !Wrath.current());
+    assert(!NightmareCastle.core && !Wrath.spent() && !Wrath.current());
     if(starter==='dev'){
       assert(submitTrainerName(DEV_TRIGGER));assert(submitPokemonName('Nox'));
     }else{assert(submitTrainerName('Ari'));choose(starter);}
@@ -126,7 +126,7 @@ function fixtures(){
     assert.equal(fx.dur,1500);
     assert.equal(s.hits,0);
     assert.equal(p.status,'');
-    assert(NightmareCastle.spent && Wrath.spent());
+    assert(Wrath.spent());
   };
   Object.assign(globalThis,{reset,now,sample,start,duel,hit,frenzy});
 }
@@ -139,13 +139,13 @@ first(function(){
   const partner=duel();
   hit();
   assert.equal(partner.hp,0);
-  assert(!Wrath.current() && !NightmareCastle.spent);
+  assert(!Wrath.current() && !Wrath.spent());
   advance(2000);
   assert.equal(active,1);
   // Owning the Core cannot make unrelated partners immortal.
   start('ineligible',0);duel();hit();
   assert.equal(team[active].hp,0);
-  assert(!NightmareCastle.spent && !Wrath.current());
+  assert(!Wrath.spent() && !Wrath.current());
 
   // Regular Mimikyu keeps Disguise but never spends the Core or sees Berserk moves.
   const regular=start('regular-core');
@@ -163,34 +163,37 @@ first(function(){
   assert.equal(team[1].hp,0);
   assert.equal(active,0);
   assert(!Wrath.current() && !Wrath.spent());
-  // The checkpoint is marked spent before the first surge hit.
+  // A charge is marked spent in this battle, without mutating the save.
   duel();
   p.shield=false;
   enemyTurn();advance(2400);
   assert(p.shield && p.hp===1 && !Wrath.spent(),'Disguise used the Core');
   hit();frenzy();
   const checkpoint=JSON.parse(localStorage.getItem(identitySlot()));
-  assert(checkpoint.extra.nightmare.spent);
+  assert(!("spent" in checkpoint.extra.nightmare));
   assert.equal(checkpoint.extra.nightmare.runId,'primordial-checkpoint');
   assert.equal(checkpoint.team[0].hp,p.max,'Mid-battle state leaked into save');
   advance(120);
   assert.equal(Wrath.current().hits,1);
+  checkpoint.extra.nightmare.spent=true;
+  localStorage.setItem(identitySlot(),JSON.stringify(checkpoint));
+  localStorage.setItem(identitySlot()+"-spent-void",checkpoint.extra.nightmare.runId);
 });
 
 // A fresh VM is equivalent to closing the tab mid-frenzy.
 const test=boot();
 test(function(){
   assert(continueNamedAdventure(DEV_TRIGGER));
-  assert(NightmareCastle.core && Wrath.spent() && !Wrath.current());
-  const devSlot=identitySlot(),old=localStorage.getItem(devSlot);
-  // A stale checkpoint from the same adventure cannot reset the spent marker.
-  const stale=JSON.parse(old);
-  stale.extra.nightmare.spent=false;
-  unpackProgress(stale.extra);
-  assert(!NightmareCastle.spent && Wrath.spent());
-  duel();hit();
-  assert(!Wrath.current() && team[active].hp===0);
-  // Even an identical run ID in a different save slot must be independent.
+  assert(NightmareCastle.core && !Wrath.spent() && !Wrath.current());
+  const devSlot=identitySlot();
+  // Old adventure-wide flags and the ledger must not block the first new battle.
+  assert(JSON.parse(localStorage.getItem(devSlot)).extra.nightmare.spent);
+  assert.equal(localStorage.getItem(devSlot+"-spent-void"),NightmareCastle.runId);
+  assert(saveGame());
+  const old=localStorage.getItem(devSlot);
+  assert(!("spent" in JSON.parse(old).extra.nightmare));
+  duel();hit();frenzy();
+  // The regular save slot remains independent, even with the same old run ID.
   const p=start('primordial-checkpoint');
   assert.equal(p.d.id,'mimikyu');
   assert(!Wrath.spent());
@@ -202,7 +205,7 @@ test(function(){
   assert.equal(state,'choose');
   assert(!team.length && !Wrath.current() && !NightmareCastle.core);
   assert(continueNamedAdventure(DEV_TRIGGER));
-  assert(Wrath.spent() && team[0].d.id===DEV_ID);
+  assert(!Wrath.spent() && NightmareCastle.core && team[0].d.id===DEV_ID);
 });
 
 test(function(){
@@ -321,15 +324,15 @@ test(function(){
   advance(10);
   assert(!Wrath.current() && menu==='root');
 
-  // No storage access still permits one in-memory use in this adventure.
+  // Each battle has one charge even if storage access is disabled.
   start('offline','dev');
   const {getItem,setItem}=localStorage;
   localStorage.getItem=localStorage.setItem=()=>{throw Error('storage disabled');};
   try{
     duel();hit();frenzy();advance(13500);
-    assert(!Wrath.current() && NightmareCastle.spent);
-    duel();hit();
-    assert(!Wrath.current() && team[active].hp===0);
+    assert(!Wrath.current() && Wrath.spent());
+    hit();assert(!Wrath.current() && team[active].hp===0);
+    duel();assert(!Wrath.spent());hit();frenzy();
   }finally{Object.assign(localStorage,{getItem,setItem});}
 });
 
@@ -346,9 +349,8 @@ test(function(){
   advance(1000);
   assert.equal(state,'world');
   assert(saveGame());
-  assert(JSON.parse(localStorage.getItem(identitySlot())).extra.nightmare.spent);
-  duel();hit();
-  assert(!Wrath.current() && p.hp===0,'Rearmed in a later battle');
+  assert(!("spent" in JSON.parse(localStorage.getItem(identitySlot())).extra.nightmare));
+  duel();assert(!Wrath.spent());hit();frenzy();
   // Draw complete choreography in both cinematic and quiet mode.
   start('visuals','dev');duel();hit();
   for(const on of [true,false]){
@@ -384,4 +386,4 @@ boot(true)(function(){
   assert(marks()[4].label.includes('Bag')&&marks()[5].label.includes('Party'));
   key('5');assert.equal(menu,'bag');
 });
-console.log('PASS v1.5: Primordial-only Wrath, regular Mimikyu exclusion, both Primordial forms, status KOs, timed flurry, drain, 6 skills, wheel click and keyboard, immortality, expiry, reset, reload, save isolation and '+frames+' balanced effect frames.');
+console.log('PASS v1.5: Primordial-only Wrath, regular Mimikyu exclusion, both Primordial forms, status KOs, timed flurry, drain, 6 skills, wheel click and keyboard, immortality, expiry, per-battle recharge, legacy save migration and isolation and '+frames+' balanced effect frames.');

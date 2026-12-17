@@ -1,4 +1,4 @@
-/* Castle of Nightmare. The west wing and the Core share one per-adventure seal.
+/* Castle of Nightmare. The west wing and the Core share one quest seal.
    Shadow encounters use the trainer battle rules but never enter the species dex. */
 const NightmareCastle = (() => {
   const hall = 'nightmare', wing = 'keywing';
@@ -18,8 +18,7 @@ const NightmareCastle = (() => {
     const core = key && record.core===true;
     const id = record?.runId;
     return {seen:key || record?.seen===true, guards:key?3:(record?.guards & 3), key, core,
-      runId:core ? (typeof id==='string' && /^[a-z0-9-]{4,96}$/i.test(id) ? id : newId()) : '',
-      spent:core && record.spent===true};
+      runId:core ? (typeof id==='string' && /^[a-z0-9-]{4,96}$/i.test(id) ? id : newId()) : ''};
   }
   let quest = restore(), encounter = null;
   const pack = packProgress, unpack = unpackProgress;
@@ -624,12 +623,6 @@ const NightmareCastle = (() => {
     get key(){return quest.key;},
     get core(){return quest.core;},
     get progress(){return progress();},
-    get runId(){return quest.runId;},
-    get spent(){return quest.spent;},
-    spend(){
-      if(!quest.core || quest.spent) return false;
-      quest.spent=true;
-      return true;
-    }
+    get runId(){return quest.runId;}
   };
 })();
