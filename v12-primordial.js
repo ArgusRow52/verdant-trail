@@ -18,19 +18,24 @@ let primordialEvolution=null,artSelection=null;
 const ensure12=ensureMon;ensureMon=function(p){
  if(!p)return p;
  let originalHp=p.hp;ensure12(p);if(p.d.id!==DEV_ID)return p;
- let oldMax=p.max,level=p.level,at=Math.max(5,level);
+ let moves;
+ if (typeof NoxArts !== "undefined") moves=NoxArts.sync(p);
+ else {
+ let at=Math.max(5,p.level);
  if(!Array.isArray(p.arts)||p.arts.length!==4){p.arts=artsTable.slice(0,4).map(a=>a[2][0]);p.artsLevel=4}
  for(let a of artsTable){if(a[0]>p.artsLevel&&a[0]<=at)p.arts[a[1]]=a[2][0]}
  p.artsLevel=Math.max(p.artsLevel||4,at);
  p.arts=p.arts.map((n,i)=>artMap[n]&&artMap[n][0]<=at?n:artsTable[i][2][0]);
- p.d={...p.d,name:p.nickname,title:p.evolved?DEV_EVOLVED_TITLE:DEV_TITLE,hp:p.evolved?166:146,evolved:!!p.evolved,moves:p.arts.map(n=>artMap[n][2])};
+ moves=p.arts.map(n=>artMap[n][2]);
+ }
+ p.d={...p.d,name:p.nickname,title:p.evolved?DEV_EVOLVED_TITLE:DEV_TITLE,hp:p.evolved?166:146,evolved:!!p.evolved,moves};
  p.max=p.d.hp+(p.level-8)*5;
  for(let n of p.arts)if(p.pp[n]===undefined)p.pp[n]=movePP[n];
  p.hp=Math.max(0,Math.min(originalHp??p.hp,p.max));return p
 };
 const exp12=experience;experience=function(p,n){let old=p?.level||0,previous=p?.d?.id===DEV_ID?p.arts?.slice():null,l=exp12(p,n);if(p?.d?.id===DEV_ID){ensureMon(p);if(p.level>old&&previous){let learned=artsTable.filter(a=>a[0]>old&&a[0]<=p.level).map(a=>a[2][0]);if(learned.length)lastResult='New art: '+learned.join(', ')}}return l};
 function canUseSignature(p){return p?.d.id!==DEV_ID||!!p.evolved}
-const submit12=submitPokemonName;submitPokemonName=function(raw){let ok=submit12(raw);if(ok){let p=team[0];p.level=5;p.xp=0;p.arts=null;p.artsLevel=4;p.evolved=false;p.pp={};p.hp=146;ensureMon(p);restoreMon(p);showDialogue(['Welcome, Neox.','Your primordial companion begins at level 5.','New arts awaken at levels 7, 9, 11 and 13.','At level 15, its true form will awaken.']);}return ok};
+const submit12=submitPokemonName;submitPokemonName=function(raw){let ok=submit12(raw);if(ok){let p=team[0];p.level=5;p.xp=0;p.arts=null;p.artsLevel=4;p.evolved=false;p.pp={};p.hp=146;ensureMon(p);restoreMon(p);showDialogue(['Welcome, Neox.','Your primordial companion begins at level 5.','Press P for the skill tree. Start with 3 points.','Earn 2 points per level and equip four skills.','At level 15, its true form will awaken.']);}return ok};
 function awakenPrimordial(p){
  if(!developerMode||!p||p.d.id!==DEV_ID||p.evolved||p.level<15)return false;
  let old={...p.d,evolved:false,title:DEV_TITLE};p.evolved=true;ensureMon(p);restoreMon(p);primordialEvolution={old,next:{...p.d},start:performance.now(),dur:3900};overlay=null;dialogue=null;keys.clear();playBattleSfx('evolution','primordial',3900);return true
@@ -64,7 +69,7 @@ const artAct12=overlayAction;overlayAction=function(){let p=team.find(q=>q.d.id=
  if(overlay==='arts'){let a=artsTable.filter(a=>a[0]<=p.level);if(overlayIndex>=a.length){openOverlay('menu');return}artSelection=a[overlayIndex][2][0];if(p.arts.includes(artSelection)){saveMessage='Already equipped.';return}openOverlay('artslot');saveMessage='Choose a slot for '+artSelection;return}
  if(overlay==='artslot'){if(overlayIndex<4&&artSelection&&!p.arts.includes(artSelection)){p.arts[overlayIndex]=artSelection;ensureMon(p);openOverlay('arts');saveMessage='Art equipped.'}else openOverlay('arts');return}artAct12()};
 const artDraw12=drawOverlay;drawOverlay=function(t){artDraw12(t);if(overlay==='arts'||overlay==='artslot'){r(43,20,395,23,'#f5f2db');text(overlay==='arts'?'PRIMORDIAL ARTS':'CHOOSE MOVE SLOT',45,38,'#9b582c',15)}};
-window.addEventListener('keydown',e=>{if(state==='world'&&identityReady&&!dialogue&&!primordialEvolution&&e.key.toLowerCase()==='p'&&developerMode&&team.some(p=>p.d.id===DEV_ID)){openOverlay('arts')}});
+window.addEventListener('keydown',e=>{if(state==='world'&&identityReady&&!dialogue&&!evolution&&!primordialEvolution&&!e.repeat&&e.key.toLowerCase()==='p'&&developerMode&&team.some(p=>p.d.id===DEV_ID)){openOverlay('arts')}});
 const evolvedDraw12=sprite;sprite=function(d,v,x,y,size,flip=false,opacity=1){
  if(d.id!==DEV_ID||!d.evolved){evolvedDraw12(d,v,x,y,size,flip,opacity);return}
  let t=state==='battle'?battleTime:performance.now(),ox=0,oy=0;if(state==='battle'&&fx?.move&&((v==='back')===(fx.from==='player'))&&typeof motionOffset==='function'){[ox,oy]=motionOffset(attackMotion[fx.move]||moveSpecs[fx.move]?.[0],clamp((t-fx.start)/fx.dur),v)}let cx=x+size*.5+ox,cy=y+size*.61+oy,wave=Math.sin(t/290),strength=fx?.move&&state==='battle'?.95:.7;
@@ -76,7 +81,7 @@ const evolvedDraw12=sprite;sprite=function(d,v,x,y,size,flip=false,opacity=1){
  ring(cx,cy-size*.45,size*.115,'#ffb76e',Math.max(1,size*.008),.9);ring(cx,cy-size*.45,size*.085,'#ffe0a6',1,.65);
  g.restore();evolvedDraw12(d,v,x-size*.045,y-size*.085,size*1.09,flip,opacity)
 };
-const battle12=battle;battle=function(t){battle12(t);let p=team[active];if(p?.d.id===DEV_ID){r(294,225,178,10,'#3a2718');text(p.evolved?'THE PRIMORDIAL DARK SOVEREIGN':'THE PRIMORDIAL DARK POKEMON',383,233,'#ffe4bd',8,'center')}};
+const battle12=battle;battle=function(t){battle12(t);if(typeof FieldUI!=='undefined')return;let p=team[active];if(p?.d.id===DEV_ID){r(294,225,178,10,'#3a2718');text(p.evolved?'THE PRIMORDIAL DARK SOVEREIGN':'THE PRIMORDIAL DARK POKEMON',383,233,'#ffe4bd',8,'center')}};
 const draw12=drawFX;drawFX=function(f,t){
  if(!['Ember Fang','Ashen Pulse','Shadow Step','Cinder Ward','Genesis of Ash'].includes(fx?.move)){draw12(f,t);return}
  f=clamp(f);let name=fx.move,from=fx.from==='player',a=from?[130,158]:[352,69],b=from?[352,69]:[130,158],q=smooth(.22,.64,f),x=a[0]+(b[0]-a[0])*q,y=a[1]+(b[1]-a[1])*q,hit=clamp((f-.56)/.44),col='#ffb56e',pulse=Math.sin(f*Math.PI);
@@ -90,6 +95,17 @@ const draw12=drawFX;drawFX=function(f,t){
 };
 /* Announce newly awakened moves when returning from combat. */
 let awakenedArtNotices=[];
-const notifyExperience12=experience;experience=function(p,n){let old=p?.level||0,l=notifyExperience12(p,n);if(state==='battle'&&p?.d?.id===DEV_ID&&p.level>old){for(let a of artsTable)if(a[0]>old&&a[0]<=p.level)awakenedArtNotices.push(p.nickname+' awakened '+a[2][0]+'!')}return l};
-const notifyWorld12=overworld;overworld=function(t){if(state==='world'&&!dialogue&&!overlay&&!primordialEvolution&&awakenedArtNotices.length){showDialogue([...awakenedArtNotices,'Press P to manage learned arts.']);awakenedArtNotices=[]}notifyWorld12(t)};
+const notifyExperience12=experience;
+experience=function(p,n){
+ const old=p?.level||0, levels=notifyExperience12(p,n);
+ if(state==='battle' && p?.d?.id===DEV_ID && p.level>old){
+   if(typeof NoxArts!=='undefined'){
+     const gain=NoxArts.budget(p)-NoxArts.budget({level:old});
+     if(gain>0) awakenedArtNotices.push('Level '+p.level+'! Gained '+gain+' skill points.');
+   }
+   for(const a of artsTable) if(a[0]>old&&a[0]<=p.level) awakenedArtNotices.push(p.nickname+' awakened '+a[2][0]+'!');
+ }
+ return levels;
+};
+const notifyWorld12=overworld;overworld=function(t){if(state==='world'&&!dialogue&&!overlay&&!primordialEvolution&&awakenedArtNotices.length){showDialogue([...awakenedArtNotices,'Press P to open the skill tree.']);awakenedArtNotices=[]}notifyWorld12(t)};
 const notifyReset12=document.querySelector('#reset').onclick;document.querySelector('#reset').onclick=()=>{notifyReset12();if(state==='choose')awakenedArtNotices=[]};

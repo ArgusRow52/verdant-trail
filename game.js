@@ -1,5 +1,5 @@
 ﻿'use strict';
-const c=document.querySelector('#game'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
+const c=document.querySelector('#game');let g=c.getContext('2d');g.imageSmoothingEnabled=false;
 const W=480,H=320,T=16,MW=30,MH=18,keys=new Set();
 const dex=[{name:'Pikachu',id:'pikachu',type:'Electric',color:'#f7d34a',hp:72,moves:[['Thunderbolt','electric',24],['Quick Attack','normal',15],['Electro Ball','electric',20],['Iron Tail','normal',19]]},{name:'Gengar',id:'gengar',type:'Ghost',color:'#9064b7',hp:80,moves:[['Shadow Ball','ghost',24],['Lick','ghost',15],['Dark Pulse','ghost',20],['Night Shade','ghost',19]]},{name:'Mimikyu',id:'mimikyu',type:'Ghost',color:'#e7c985',hp:78,moves:[['Play Rough','fairy',23],['Shadow Claw','ghost',19],['Shadow Sneak','ghost',16],['Slash','normal',18]]},{name:'Sylveon',id:'sylveon',type:'Fairy',color:'#f6a7cb',hp:85,moves:[['Moonblast','fairy',24],['Swift','normal',15],['Dazzling Gleam','fairy',21],['Quick Attack','normal',16]]}];
 const imgs={};for(const d of dex)for(const v of ['front','back']){const im=new Image();im.src='sprites/'+d.id+'-'+v+'.png';imgs[d.id+'-'+v]=im;}
@@ -44,5 +44,19 @@ function select(i){if(state==='choose'){choose(i);return}if(state!=='battle'||bu
 function interact(){if(state!=='world')return;const near=o=>Math.abs(player.x-o.x)+Math.abs(player.y-o.y)<=1;if(near(nurse)){team.forEach(p=>p.hp=p.d.hp);balls=Math.max(balls,5);potions=Math.max(potions,3);alert('Team healed! Supplies replenished.');sound(750,.2)}else if(near(trainer)){if(trainerDone)alert('Great battle! Keep exploring.');else begin(dex[3],true)}else alert('Tall grass hides wild Pokemon. Visit the nurse to heal.')}
 function walk(t){if(state!=='world'||t<walkAt)return;let dx=0,dy=0;if(keys.has('arrowup')||keys.has('w')){dy=-1;player.dir=1}else if(keys.has('arrowdown')||keys.has('s')){dy=1;player.dir=0}else if(keys.has('arrowleft')||keys.has('a')){dx=-1;player.dir=2}else if(keys.has('arrowright')||keys.has('d')){dx=1;player.dir=3}if(!dx&&!dy)return;walkAt=t+115;let x=player.x+dx,y=player.y+dy,v=map[y]?.[x];if(!v||['tree','water','house','door'].includes(v)||[nurse,trainer].some(o=>o.x===x&&o.y===y))return;player.x=x;player.y=y;player.step++;steps++;if(v==='tall'&&t-lastBattle>2200&&steps>3&&Math.random()<.16){let options=dex.filter(d=>d!==team[active].d);begin(options[Math.floor(Math.random()*options.length)])}}
 window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys.add(k);if(e.repeat)return;if(/^[1-4]$/.test(k))select(+k-1);if(k==='z'||k==='enter')interact();if(k==='escape'&&state==='battle'&&!busy)menu='root'});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());c.addEventListener('click',e=>{let b=c.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;if(state==='choose'&&y>=84&&y<=258)select(Math.min(3,Math.floor((x-12)/116)));else if(state==='battle'&&y>=265)select((x>=244?1:0)+(y>=291?2:0))});document.querySelector('#reset').onclick=()=>{seq++;state='choose';team=[];active=0;player={x:14,y:13,dir:0,step:0};steps=wins=0;balls=5;potions=3;trainerDone=false;busy=false;fx=null;keys.clear()};
-function frame(t){walk(t);if(state==='choose')starter(t);else if(state==='world')overworld(t);else battle(t);requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function frame(t){
+ if(typeof overlay!=='undefined' && overlay==='nox'){requestAnimationFrame(frame);return}
+ walk(t);
+ // Keep the original logical pixel grid, with extra resolution for battle trails.
+ const scale=state==='battle'?2:1;
+ if(c.width!==W*scale){
+   c.width=W*scale;c.height=H*scale;
+   g.setTransform(scale,0,0,scale,0,0);
+   g.imageSmoothingEnabled=scale>1;
+ }
+ if(state==='choose')starter(t);else if(state==='world')overworld(t);else battle(t);
+ if(typeof FieldUI!=='undefined') FieldUI.sync(t);
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
 

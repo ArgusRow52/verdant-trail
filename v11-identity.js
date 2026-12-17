@@ -113,5 +113,5 @@ const fx11=drawFX;drawFX=function(f,t){
 const hud11=overworld;overworld=function(t){hud11(t);if(!overlay&&!dialogue&&!evolution){let label=trainerName+(developerMode?' / DEVELOPER':'');let short=label.length>28?label.slice(0,25)+'...':label;let w=Math.max(70,short.length*6+12);r(240-w/2,1,w,14,developerMode?'#302116':'#213d37');text(short,240,11,developerMode?'#ffdbab':'#e6efc9',9,'center')}};
 const overlay11=drawOverlay;drawOverlay=function(t){overlay11(t);if(overlay==='menu'){text(trainerName.slice(0,28),435,38,developerMode?'#925222':'#31574b',10,'right')}if(overlay==='dex'&&dex[overlayIndex]?.id===DEV_ID){r(309,78,129,145,'#f5f2db');sprite(primordial,'front',321,82,108);text('PRIMORDIAL DARK',374,209,'#9a572a',9,'center')}};
 showIdentity('trainer');
-const battle11=battle;battle=function(t){battle11(t);if(team[active]?.d.id===DEV_ID){r(294,225,178,10,'#3a2718');text('THE PRIMORDIAL DARK POKEMON',383,233,'#ffe4bd',8,'center')}};
+const battle11=battle;battle=function(t){battle11(t);if(typeof FieldUI!=='undefined')return;if(team[active]?.d.id===DEV_ID){r(294,225,178,10,'#3a2718');text('THE PRIMORDIAL DARK POKEMON',383,233,'#ffe4bd',8,'center')}};
 const hp11=hpNew;hpNew=function(d,hp,max,level,status,x,y,t,key){let shown=d.name.length>17?{...d,name:d.name.slice(0,14)+'...'}:d;hp11(shown,hp,max,level,status,x,y,t,key)};

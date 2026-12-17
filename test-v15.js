@@ -1,0 +1,322 @@
+// Sin of Wrath integration tests. Real combat scripts, isolated saves, virtual time.
+'use strict';
+const fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
+const assert=require('node:assert/strict');
+const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
+const files=Array.from(read('index.html').matchAll(/<script src="([^"]+\.js)"/g), m=>m[1]);
+const last=files.indexOf('v14-stage.js');
+assert(last>0, 'Missing base battle scripts');
+const scripts=[...files.slice(0,last+1),'v15-castle.js','v15-wrath-fx.js','v15-wrath.js'];
+const saved=new Map(), noop=()=>{};
+let frames=0;
+
+function boot(){
+  let time=3000;
+  const timers=[],elements=new Map(),depths=[];
+  function advance(ms){
+    const end=time+ms;
+    assert(ms>=0);
+    for(let i=0;timers.length;i++){
+      timers.sort((a,b)=>a.at-b.at);
+      if(timers[0].at>end) break;
+      assert(i<200,'Timer loop');
+      const evt=timers.shift();
+      time=evt.at;
+      evt.fn();
+    }
+    time=end;
+  }
+  function element(){
+    const stack=[];
+    depths.push(stack);
+    function finite(...args){
+      for(const a of args) if(typeof a==='number')assert(Number.isFinite(a));
+    }
+    const gradient=(...args)=>{finite(...args);return {addColorStop:finite};};
+    const ctx=new Proxy({
+      globalAlpha:1, createLinearGradient:gradient,createRadialGradient:gradient,
+      save(){stack.push(this.globalAlpha);},
+      restore(){assert(stack.length);this.globalAlpha=stack.pop();},
+      ellipse(x,y,rx,ry,...rest){assert(rx>=0 && ry>=0);finite(x,y,rx,ry,...rest);}
+    },{
+      get:(o,k)=>o[k]??finite,
+      set(o,k,v){finite(v);if(k==='globalAlpha')assert(v>=0 && v<=1);o[k]=v;return true;}
+    });
+    return {getContext:()=>ctx,addEventListener:noop,focus:noop,dataset:{},width:480,height:320};
+  }
+  const env=vm.createContext({
+    document:{
+      querySelector(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},
+      createElement:element
+    },
+    window:{addEventListener:noop},Image:class{},requestAnimationFrame:noop,
+    localStorage:{getItem:id=>saved.get(id)||null,setItem:(id,v)=>saved.set(id,v)},
+    performance:{now:()=>time},setTimeout:(fn,ms)=>timers.push({at:time+ms,fn}),
+    setInterval:noop,clearInterval:noop,Math:Object.assign(Object.create(Math),{random:()=>.5}),
+    assert,advance,balanced(){assert(depths.every(d=>!d.length),'Canvas stack leak');frames++;}
+  });
+  const run=(src,filename='wrath scenario')=>vm.runInContext(src,env,{filename});
+  scripts.forEach(file=>run(read(file),file));
+  run('('+fixtures.toString()+')()');
+  return fn=>run('('+fn.toString()+')()');
+}
+
+// Tests exercise normal turn resolution and advance to precise callback times.
+function fixtures(){
+  const reset=()=>document.querySelector('#reset').onclick();
+  const now=()=>performance.now();
+  const sample=()=>{frame(now());balanced();};
+  const start=(id,starter=2)=>{
+    reset();
+    assert(!NightmareCastle.core && !NightmareCastle.spent && !Wrath.current());
+    if(starter==='dev'){
+      assert(submitTrainerName(DEV_TRIGGER));assert(submitPokemonName('Nox'));
+    }else{assert(submitTrainerName('Ari'));choose(starter);}
+    dialogue=null;
+    if(id)unpackProgress({nightmare:{key:true,core:true,runId:id}});
+    assert(saveGame());
+    return team[active];
+  };
+  const duel=(hp=400)=>{
+    const dummy={id:'trial',type:'Electric',name:'Opponent',hp,
+      color:'#555',moves:[['Night Shade','ghost',500]]};
+    begin(dummy);
+    advance(1050);
+    assert(!busy);
+    const p=team[active];
+    p.hp=1;p.shield=true; // First-hit guard has already been consumed.
+    return p;
+  };
+  const hit=()=>{
+    enemyTurn();
+    const delay=Math.round(fx.dur*.64);
+    advance(delay-1);
+    assert.equal(Wrath.current(),null,'Triggered before lethal impact');
+    advance(1);
+  };
+  const frenzy=()=>{
+    const p=team[active], s=Wrath.current();
+    assert(s?.frenzy && busy && p.hp===1);
+    assert.equal(fx.move,'Sin of Wrath');
+    assert.equal(s.start,now());
+    assert.equal(fx.dur,1500);
+    assert.equal(s.hits,0);
+    assert.equal(p.status,'');
+    assert(NightmareCastle.spent && Wrath.spent());
+  };
+  Object.assign(globalThis,{reset,now,sample,start,duel,hit,frenzy});
+}
+
+const first=boot();
+first(function(){
+  // Ordinary knockouts still switch to the next ally without the Core.
+  start(null);
+  team.push(ensureMon({d:dex[0],hp:70}));
+  const partner=duel();
+  hit();
+  assert.equal(partner.hp,0);
+  assert(!Wrath.current() && !NightmareCastle.spent);
+  advance(2000);
+  assert.equal(active,1);
+  // Owning the Core cannot make unrelated partners immortal.
+  start('ineligible',0);duel();hit();
+  assert.equal(team[active].hp,0);
+  assert(!NightmareCastle.spent && !Wrath.current());
+
+  // Checkpoint must be marked spent at the damage tick, before any surge hits.
+  const p=start('normal-checkpoint');
+  duel();
+  p.shield=false;
+  enemyTurn();advance(2400);
+  assert(p.shield && p.hp===1 && !Wrath.spent(),'Disguise used the Core');
+  hit();frenzy();
+  const checkpoint=JSON.parse(localStorage.getItem(identitySlot()));
+  assert(checkpoint.extra.nightmare.spent);
+  assert.equal(checkpoint.extra.nightmare.runId,'normal-checkpoint');
+  assert.equal(checkpoint.team[0].hp,p.max,'Mid-battle state leaked into save');
+  advance(120);
+  assert.equal(Wrath.current().hits,1);
+});
+
+// A fresh VM is equivalent to closing the tab mid-frenzy.
+const test=boot();
+test(function(){
+  assert(continueNamedAdventure('Ari'));
+  assert(NightmareCastle.core && Wrath.spent() && !Wrath.current());
+  const old=localStorage.getItem(identitySlot());
+  // A stale checkpoint from the same adventure cannot reset the spent marker.
+  const stale=JSON.parse(old);
+  stale.extra.nightmare.spent=false;
+  unpackProgress(stale.extra);
+  assert(!NightmareCastle.spent && Wrath.spent());
+  duel();hit();
+  assert(!Wrath.current() && team[active].hp===0);
+  // Even an identical run ID in a different save slot must be independent.
+  const p=start('normal-checkpoint','dev');
+  assert.equal(p.d.id,DEV_ID);
+  assert(!Wrath.spent());
+  duel();hit();frenzy();
+  assert.equal(localStorage.getItem(saveKey),old);
+  reset();
+  advance(20000);
+  assert.equal(state,'choose');
+  assert(!team.length && !Wrath.current() && !NightmareCastle.core);
+  assert(continueNamedAdventure(DEV_TRIGGER));
+  assert(Wrath.spent() && team[0].d.id===DEV_ID);
+});
+
+test(function(){
+  for(const status of ['BURN','POISON','CONF']){
+    const p=start('status-'+status);
+    duel();p.status=status;
+    // Confusion uses two random rolls: remain confused, then hit oneself.
+    if(status==='CONF')Math.random=()=>.31;
+    select(0);select(0);
+    if(status!=='CONF')advance(Math.round(fx.dur*.64));
+    Math.random=()=>.5;
+    frenzy();
+    advance(1500);
+    assert(!busy && menu==='moves' && !Wrath.current().frenzy);
+  }
+  // Starting another encounter invalidates every timer from the previous one.
+  start('cancel');duel();hit();advance(131);
+  duel();
+  const hp=foeHP;
+  advance(16000);
+  assert(!Wrath.current() && !busy && menu==='root');
+  assert.equal(foeHP,hp);
+  assert.equal(team[active].hp,1);
+});
+
+test(function(){
+  const p=start('normal-frenzy');
+  duel();hit();frenzy();
+  const s=Wrath.current(), pp=JSON.stringify(p.pp), health=foeHP;
+  let prior=health;
+  for(let i=0;i<6;i++){
+    advance((i?240:120)-1);
+    assert.equal(s.hits,i);
+    assert.equal(foeHP,prior);
+    select(2); // Input and the interrupted enemy callback cannot reclaim control.
+    assert.equal(fx.move,'Sin of Wrath');
+    advance(1);sample();
+    assert.equal(s.hits,i+1);
+    assert(foeHP<prior);
+    assert.equal(p.hp,Math.min(p.max,1+health-foeHP));
+    prior=foeHP;
+  }
+  advance(179);
+  assert(s.frenzy && busy && now()-s.start===1499);
+  advance(1);
+  assert(!s.frenzy && !busy && menu==='moves' && !fx);
+  assert.equal(s.rounds,3);
+  assert.equal(s.until-now(),12000);
+  assert.equal(JSON.stringify(p.pp),pp);
+  assert.equal(s.healed,p.hp-1);
+  // Inaction must return control to the normal menu and restore vulnerability.
+  advance(11999);assert.equal(Wrath.current(),s);
+  advance(1);
+  assert(!Wrath.current() && !busy && menu==='root');
+  hit();
+  assert(p.hp===0 && !Wrath.current(),'Rearmed in the same battle');
+});
+
+test(function(){
+  assert.equal(Wrath.skills.length,4);
+  for(const [run,picks] of [[0,[0,1,2]],[1,[3,2,0]]]){
+    const p=start('spells-'+run,run?'dev':2);
+    const baseline=JSON.stringify([p.pp,p.arts,p.d.moves]);
+    duel();hit();frenzy();advance(1500);
+    const s=Wrath.current();
+    for(const [j,i] of picks.entries()){
+      const skill=Wrath.skills[i];
+      const prior=foeHP;
+      advance(390);
+      p.hp=1;
+      select(i);
+      assert.equal(fx.move,skill.name);
+      assert(s.until===0 && busy);
+      assert.equal(s.rounds,2-j);
+      const ms=fx.dur, impact=Math.round(ms*.64);
+      advance(impact);sample();
+      const heal=Math.round((prior-foeHP)*[1,.65,.55,.35][i]);
+      assert.equal(p.hp,Math.min(1+heal,p.max));
+      assert.equal(fx.healed,p.hp-1);
+      if(i===1)assert.equal(enemyStatus,'WEAK');
+      if(i===2)assert.equal(enemyStatus,'POISON');
+      advance(ms-impact+430);
+      assert.equal(fx.from,'enemy');
+      const duration=fx.dur;
+      advance(duration+430);
+      assert.equal(p.hp,1,'Temporary immortality missed a lethal counterattack');
+      assert(!busy && !fx);
+      if(j<2){
+        assert.equal(s.until-now(),12000-(j+1)*390,'Cast time used up selection time');
+        assert.equal(Wrath.current(),s);
+      }
+      assert.equal(JSON.stringify([p.pp,p.arts,p.d.moves]),baseline);
+    }
+    assert(!Wrath.current() && menu==='root');
+    assert(Wrath.spent());
+  }
+});
+
+test(function(){
+  // A strike chosen before the deadline must still drain, survive the reply,
+  // and leave exactly the unspent selection time after both animations end.
+  const p=start('deadline');
+  duel();hit();advance(1500+11990);
+  assert(!Wrath.choose(4));
+  assert(Wrath.choose(3));
+  assert(!Wrath.choose(1),'Back-to-back input started a second attack');
+  advance(fx.dur+430);
+  assert.equal(fx.from,'enemy');
+  advance(fx.dur+430);
+  assert.equal(p.hp,1);
+  assert.equal(Wrath.current().until-now(),10);
+  advance(10);
+  assert(!Wrath.current() && menu==='root');
+
+  // No storage access still permits one in-memory use in this adventure.
+  start('offline','dev');
+  const {getItem,setItem}=localStorage;
+  localStorage.getItem=localStorage.setItem=()=>{throw Error('storage disabled');};
+  try{
+    duel();hit();frenzy();advance(13500);
+    assert(!Wrath.current() && NightmareCastle.spent);
+    duel();hit();
+    assert(!Wrath.current() && team[active].hp===0);
+  }finally{Object.assign(localStorage,{getItem,setItem});}
+});
+
+test(function(){
+  // A lethal flurry ends the battle once, clears all temporary skills and
+  // drains only the one point of actual damage left on the target.
+  const p=start('overkill');
+  duel();foeHP=1;
+  hit();frenzy();advance(1499);
+  assert.equal(p.hp,2);
+  assert.equal(foeHP,0);
+  advance(1);
+  assert(!Wrath.current() && busy && wins===1);
+  advance(1000);
+  assert.equal(state,'world');
+  assert(saveGame());
+  assert(JSON.parse(localStorage.getItem(identitySlot())).extra.nightmare.spent);
+  duel();hit();
+  assert(!Wrath.current() && p.hp===0,'Rearmed in a later battle');
+  // Draw complete choreography in both cinematic and quiet mode.
+  start('visuals','dev');duel();hit();
+  for(const on of [true,false]){
+    cinematicVfx=on;
+    for(let i=0;i<=60;i++){
+      Wrath.aura(now()+25*i);Wrath.effect(i/60);balanced();
+    }
+  }
+  for(let idx=0;idx<4;idx++)for(let i=0;i<=60;i++){
+    WrathFX.cast(idx,i/60,i>=39?24:0);
+    balanced();
+  }
+});
+
+console.log('PASS v1.5: Wrath gating, regular and primordial forms, status KOs, timed flurry, drain, 4 skills, immortality, expiry, reset, reload, save isolation and '+frames+' balanced effect frames.');

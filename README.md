@@ -1,4 +1,4 @@
-# Verdant Trail v1.3 — editable development project
+# Verdant Trail v1.5 — editable development project
 
 Private, noncommercial Pokémon-inspired fan RPG prototype. The game is a browser-based JavaScript/Canvas application with model-rendered sprites, procedural animation, synthesized audio and a cinematic VFX system. No ROM or emulator is required.
 
@@ -26,6 +26,40 @@ Open http://127.0.0.1:8080 in your browser. Use the same URL each session for co
 - B: Bond Awakening; Q: signature attack; N: music; V: enhanced SFX; X: cinematic VFX.
 - Nocturne's End is DarkNox's signature, unlocked at level 15 after evolution, not a normal equipped attack.
 
+## Battle wheel and collections
+
+Choose **Fight** or press **1** at the main battle prompt. Point at a segment to see the move, its power, remaining PP and match-up. Click to use it or step around the wheel with the arrow keys and confirm with **Z** or **Enter**. Keys **1–4** use the equipped attacks directly. **5** opens the bag, **6** shows the party and **7** returns to the commands.
+
+Press **M** in the world to open the trainer menu. Use the party, storage, Pokédex and bag tabs to inspect a partner or item. The selected card shows the available action. The numbers on inventory tiles show quantities. Select a partner before using the switch action. **Esc** goes back.
+
+<details>
+<summary>Hidden quest and Berserk rules (spoilers)</summary>
+
+Follow Whispering Forest into Forgotten Cave. The violet arch at the north wall leads to the Castle of Nightmare. The eastern blue flame restores the party. Walk west and press **Z** beside each Void Sentry to challenge it, then defeat the Key Master in the west wing. Return to the main hall and interact with the northern shrine to claim the Core of Void.
+
+The Core grants two traits to regular and Primordial Mimikyu. They share a single activation per saved adventure.
+
+- **Sin of Wrath** interrupts the first lethal hit after the Core is claimed. The wheel glitches for 1.5 seconds while Mimikyu delivers six automatic strikes. HP cannot fall below one while Berserk is active.
+- **Vamp** restores HP from damage actually dealt, capped at full health. The automatic hits and Crimson Fang return 100%, Vein Chain returns 65% and weakens, Briar Reign returns 55% and poisons, and Wrath Eclipse returns 35%.
+
+The four temporary attacks disappear when the battle ends, after three rounds or after a total of 12 seconds spent choosing attacks, whichever comes first. Attack animations and enemy turns pause the countdown. The original equipment, move PP and skill tree stay intact.
+
+The quest saves in `extra.nightmare`. On activation the game writes the spent flag to the matching checkpoint and records the adventure ID in browser storage, so reloading during the first attack still consumes the activation. Use the same browser profile and origin with storage enabled. If storage is blocked, progress can only be guaranteed within the current session.
+
+</details>
+
+## Primordial Arts
+
+In the overworld, bring the developer companion into the party, finish any dialogue, then press **P**, choose **Primordial arts** from the trainer menu, or click **Skill tree**. This works with any nickname. The tree has ten battle skills each in Darkness, Nightmare, Illusion, Charms and Quasar.
+
+- At level 5 the companion knows four skills and has three points. It earns two more points per level through level 24. The original nine skills are automatic level rewards, including the four starters. Each of the other 41 costs one point and requires its displayed level and a path from **one** connected parent, if present.
+- Select a node to read its rules and preview the cast, even while locked. Use the arrows or WASD to navigate, brackets to cycle, and Enter or Z to activate the selected skill. On small screens, use the five branch tabs. Expand, pause and replay controls affect the preview only.
+- Choose **Equip skill**, then pick a slot. Keys 1–4 assign a learned skill directly. Assigning an equipped skill to another slot swaps them. In battle select **Fight** and use the same slot number. The separate Q signature still requires evolution.
+- A purchased skill can be refunded once unequipped, as long as its removal leaves a valid path to every other purchase. Re-equipping or re-learning a move preserves spent PP. Visit a healing station to replenish it.
+- Escape cancels a slot choice, closes an expanded preview or returns to the previous screen. X outside the tree toggles cinematic effects. Reduced-motion settings start previews paused and simplify these attacks in battle.
+
+The existing developer save retains slot names, HP and PP. Each companion stores purchased IDs in `artTree.nodes` (version 1). IDs are permanent and must not be renumbered when editing the catalog. Remaining points and free rewards are derived from level. Changes save immediately through the existing adventure slot. Loading older adventures preserves valid equipped moves. New level rewards never replace the player's choices.
+
 ## Editable source map
 
 | Path | Purpose |
@@ -42,6 +76,14 @@ Open http://127.0.0.1:8080 in your browser. Use the same URL each session for co
 | v12-primordial.js | DarkNox progression, move slots and evolved form |
 | v12-motion-audio.js | Extra animation clips and Web Audio SFX |
 | v13-cinematic-vfx.js | 36 cinematic attack profiles and particle drawing helpers |
+| v14-arts.js | Skill definitions, prerequisites, save compatibility, combat bonuses and hit effects |
+| v14-tree.js / v14-tree.css / v14-glyphs.js | Responsive constellation map, slot selection, previews and 50 skill icons |
+| v14-stage.js | Shared preview and combat renderer with a cached night sky |
+| v14-eclipse.js / v14-mirage.js / v14-quasar.js | Cast choreography for all five branches |
+| v15-field.js / v15-field.css | Trainer menu, party and Pokédex cards, item grids, battle controls and attack wheel |
+| v15-items.js | Item illustrations and battle icons |
+| v15-castle.js | Castle maps, shadow encounters, shrine and saved quest progress |
+| v15-wrath.js / v15-wrath-fx.js | Lethal hit handling, temporary attacks, life drain, timing and battle effects |
 | models/ | Original downloaded editable model files (FBX, OBJ, SMD, DAE), source archives and textures |
 | blender/ | Editable Blender scene exports with cameras, materials and source geometry |
 | sprites/ | Rendered transparent sprite assets used by the game |
@@ -75,6 +117,9 @@ node test-roadmap.js
 node test-v11.js
 node test-v12.js
 node test-v13.js
+node test-v14.js
+node test-v15-castle.js
+node test-v15.js
 ```
 
 These tests cover staged gameplay and simulated drawing operations. Browser previews and audio listening remain useful for visual/audio QA.
