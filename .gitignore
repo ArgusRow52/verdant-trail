@@ -55,6 +55,7 @@
 !/audio/
 /audio/*
 !/audio/void-core.mp3
+!/audio/prim-dark.mp3
 **/__pycache__/
 **/*.blend1
 **/*.blend2

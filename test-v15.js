@@ -388,6 +388,35 @@ test(function(){
   reset();assert(track.paused&&!Wrath.musicActive());
 });
 
+boot()(function(){
+  start('key-master-theme','dev');
+  const master={id:'key-master',type:'Dark',name:'Key Master',hp:500,
+    color:'#555',moves:[['Night Shade','ghost',500]]};
+  begin({...master,id:'void-sentry'},true);
+  assert(!Wrath.musicActive()&&tracks.length===0);
+  begin(master,true);
+  const bossTrack=tracks[0];
+  assert.equal(bossTrack.src,'audio/prim-dark.mp3');
+  assert(bossTrack.loop&&!bossTrack.paused&&Wrath.musicActive());
+  bossTrack.currentTime=9;
+  toggleMusic();assert(bossTrack.paused&&bossTrack.currentTime===9);
+  toggleMusic();assert(!bossTrack.paused&&bossTrack.currentTime===9);
+  advance(1050);const p=team[active];p.hp=1;p.shield=true;
+  hit();frenzy();
+  assert(bossTrack.paused&&bossTrack.currentTime===0,'Boss theme continued under Berserk');
+  const wrathTrack=tracks[1];
+  assert.equal(wrathTrack.src,'audio/void-core.mp3');
+  assert(!wrathTrack.paused&&Wrath.musicActive());
+  advance(13500);
+  assert(!Wrath.current()&&!wrathTrack.paused&&bossTrack.paused);
+  finish('Boss defeated!',true);
+  assert(wrathTrack.paused&&bossTrack.paused&&!Wrath.musicActive());
+  advance(1000);begin(master,true);
+  assert(!bossTrack.paused&&bossTrack.currentTime===0&&tracks.length===2);
+  finish('Battle ended without Berserk.',false);
+  assert(bossTrack.paused&&!Wrath.musicActive());
+});
+
 boot(true)(function(){
   const marks=()=>document.querySelector('#v-wheel').querySelectorAll('[data-i]');
   const rage=id=>{
@@ -409,4 +438,4 @@ boot(true)(function(){
   assert(marks()[4].label.includes('Bag')&&marks()[5].label.includes('Party'));
   key('5');assert.equal(menu,'bag');
 });
-console.log('PASS v1.5: Primordial-only Wrath, regular Mimikyu exclusion, both Primordial forms, status KOs, timed flurry, drain, 6 skills, wheel click and keyboard, music through fight end, full 12-second selection and expiry, per-battle recharge, legacy save migration and isolation and '+frames+' balanced effect frames.');
+console.log('PASS v1.5: Primordial-only Wrath, regular Mimikyu exclusion, both Primordial forms, status KOs, timed flurry, drain, 6 skills, wheel click and keyboard, Key Master music handoff and cleanup, full 12-second selection and expiry, per-battle recharge, legacy save migration and isolation and '+frames+' balanced effect frames.');

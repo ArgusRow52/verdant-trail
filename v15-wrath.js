@@ -20,27 +20,32 @@ const Wrath = (() => {
   const quiet=()=>!!reduced?.matches||!cinematicVfx;
   const eligible=p=>p?.d?.id===DEV_ID;
   let session=null,spentEncounter=null,themeEncounter=null,theme=null,themeEnabled=true,themeNeedsGesture=false;
+  const themeSources={berserk:'audio/void-core.mp3',keyMaster:'audio/prim-dark.mp3'};
+  const themeTracks=new Map();
   function musicActive(){return state==='battle'&&themeEncounter===seq;}
   function playTheme(){
     if(!musicActive()||!themeEnabled||!theme)return;
     themeNeedsGesture=false;
-    const token=themeEncounter;
+    const token=themeEncounter,playing=theme;
     try {
       Promise.resolve(theme.play()).catch(error=>{
-        if(musicActive()&&themeEncounter===token&&themeEnabled&&error?.name==='NotAllowedError')themeNeedsGesture=true;
+        if(musicActive()&&themeEncounter===token&&theme===playing&&themeEnabled&&error?.name==='NotAllowedError')themeNeedsGesture=true;
       });
     } catch(error){themeNeedsGesture=error?.name==='NotAllowedError';}
   }
   function stopTheme(){
     themeEncounter=null;themeNeedsGesture=false;
-    if(theme){theme.pause();theme.currentTime=0;}
+    if(theme){theme.pause();theme.currentTime=0;theme=null;}
   }
-  function startTheme(){
+  function startTheme(kind){
     if(typeof Audio!=='function')return;
-    if(!theme){
-      theme=new Audio('audio/void-core.mp3');
-      theme.preload='auto';theme.loop=true;theme.volume=.65;
+    stopTheme();
+    if(!themeTracks.has(kind)){
+      const audio=new Audio(themeSources[kind]);
+      audio.preload='auto';audio.loop=true;audio.volume=.65;
+      themeTracks.set(kind,audio);
     }
+    theme=themeTracks.get(kind);
     themeEncounter=seq;theme.currentTime=0;
     playTheme();
   }
@@ -52,7 +57,7 @@ const Wrath = (() => {
     themeEnabled=!themeEnabled;
     if(themeEnabled)playTheme();
     else{themeNeedsGesture=false;theme.pause();}
-    alert('Berserk music '+(themeEnabled?'on':'off'));
+    alert('Battle music '+(themeEnabled?'on':'off'));
     return true;
   }
   const retryTheme=()=>{if(themeNeedsGesture)playTheme();};
@@ -108,7 +113,7 @@ const Wrath = (() => {
     busy=true;menu='moves';keys.clear();
     fx={from:'player',type:'primordial',move:'Sin of Wrath',start:s.start,dur:surgeMs};
     msg='Sin of Wrath  /  Control lost!';
-    startTheme();
+    startTheme('berserk');
     for(let i=0;i<6;i++){
       later(()=>{
         if(s!==current() || !s.frenzy) return;
@@ -186,7 +191,12 @@ const Wrath = (() => {
   const baseFinish=finish;
   finish=function(...args){session=null;stopTheme();return baseFinish(...args);};
   const baseBegin=begin;
-  begin=function(...args){session=null;stopTheme();return baseBegin(...args);};
+  begin=function(...args){
+    session=null;stopTheme();
+    const result=baseBegin(...args);
+    if(state==='battle'&&enemy?.trainer&&enemy.d.id==='key-master')startTheme('keyMaster');
+    return result;
+  };
   const resetButton=document.querySelector('#reset'),baseReset=resetButton.onclick;
   resetButton.onclick=function(...args){
     const before=seq,result=baseReset.apply(this,args);

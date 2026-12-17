@@ -11,5 +11,6 @@ The supplied source files were taken from the owner's existing local Downloads a
 | Poké Ball | pokemon-basic-pokeball.zip | models/pokeball |
 | Primordial Mimikyu forms | Owner-supplied Meshy textured FBX exports (unsuffixed, (1), (2)) | blender/primordial-meshy-stage-0.blend through stage-2.blend; sprites/primordial-meshy |
 | Void Core battle theme | Owner-supplied void core.mp3 | audio/void-core.mp3 |
+| Key Master battle theme | Owner-supplied Prim Dark.mp3 | audio/prim-dark.mp3 |
 
 Sylveon: the included Tag.txt attributes the source to Pokémon X/Y (Nintendo, Game Freak, Creatures Inc.), model ripper Random Talking Bush, hosting permissions The Models Resource, with thanks to Ploaj. Other asset-specific licenses were not found in the supplied extracted files. Keep the project private; do not publish or redistribute third-party assets without permission. The custom source code, original attack choreography, and derived sprite processing are maintained separately from the supplied model files.
