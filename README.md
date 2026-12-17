@@ -45,7 +45,7 @@ The Core grants **Sin of Wrath** and **Vamp** only to Primordial Mimikyu, includ
 
 Use **1–6**, the arrow keys, or click a slice to select one of six temporary attacks. The wheel stays available for 12 seconds of choosing moves, with no round cap, or until the fight ends. Attack animations and enemy turns pause the countdown. The original equipment, move PP and skill tree stay intact. **Prim Dark** plays for the Key Master. When Berserk triggers, **Void Core** replaces the current music and loops if needed until the fight ends. Press **N** to mute or unmute the encounter track.
 
-Claiming the Core at the shrine ends the demo chapter with a short epilogue. Choose **Keep exploring** to return to the same save. If you claimed the Core in an older version, revisit the shrine to see the ending.
+Claiming the Core points you toward the Ancient Sanctuary, north of Moonlight Lake. Earn the Verdant Badge to open the sanctuary. Defeat Mewtwo (or capture it) to see the demo epilogue, then choose **Keep exploring**. If you already resolved Mewtwo in an older save, revisit the sanctuary altar to see the ending.
 
 The quest unlock saves in `extra.nightmare`; the charge is tracked only for the current encounter. It recharges at the start of the next battle, not when switching partners, healing or when Berserk expires. Older saves keep the Core and ignore the old adventure-wide spent flag.
 
@@ -112,6 +112,18 @@ python make_primordial_orange.py
 Rendering regenerates the corresponding PNGs in sprites/. Commit edited inputs and generated outputs together. On Windows, substitute the full Blender executable path if it is not on PATH. The game runs without Blender or Python if you only edit JavaScript and use the existing sprites.
 
 The active Primordial art uses the three packed Blender scenes in `blender/primordial-meshy-stage-0.blend` through `stage-2.blend`. Each has a five-bone rig and seven editable animation actions. The browser uses 162 transparent sprites, not the full Blender meshes. To rebuild from the original three Downloads ZIPs, run `blender -b --python render_primordial_meshy.py` from this folder (or append `-- 0`, `-- 1`, or `-- 2` for one form). Copy any edited Blender scenes before rerunning because this command rebuilds those scenes from the FBX originals. The older orange recolor remains a fallback.
+
+## Android demo APK
+
+Build with Python 3.9+, a JDK and a local Android SDK (Platform 34 or later, plus build-tools):
+
+```text
+python android/build_apk.py
+python android/test_apk.py
+node android/test_touch.js
+```
+
+The signed offline build is written to `dist/Verdant-Trail-Demo.apk`. Copy it to an Android 7.0+ device and install it as an APK. The app does not request network or storage permissions. Use the on-screen directional pad, **Interact**, **Menu**, or the battle actions; taps also work on the attack wheel and party menus. Android keeps its own save data, separate from the desktop browser. Keep the local APK signing key so subsequent builds can update the same installation. Do not add it to Git.
 
 ## Tests
 

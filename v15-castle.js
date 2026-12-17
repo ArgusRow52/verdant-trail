@@ -18,10 +18,9 @@ const NightmareCastle = (() => {
     const core = key && record.core===true;
     const id = record?.runId;
     return {seen:key || record?.seen===true, guards:key?3:(record?.guards & 3), key, core,
-      runId:core ? (typeof id==='string' && /^[a-z0-9-]{4,96}$/i.test(id) ? id : newId()) : '',
-      demoComplete:core&&record?.demoComplete===true};
+      runId:core ? (typeof id==='string' && /^[a-z0-9-]{4,96}$/i.test(id) ? id : newId()) : ''};
   }
-  let quest = restore(), encounter = null, endingDialogue = null;
+  let quest = restore(), encounter = null, endingDialogue = null, demoFinaleSeen=false;
   const ending=document.querySelector('#demo-end'),keepExploring=document.querySelector('#demo-continue');
   const endOverlay='demo-end';
   function leaveEnding(){
@@ -48,39 +47,40 @@ const NightmareCastle = (() => {
     oldAdvanceDialogue();
     if(!epilogue||dialogue)return;
     endingDialogue=null;
-    quest.demoComplete=true;
+    demoFinaleSeen=true;
     const saved=saveGame();
     document.querySelector('#demo-note').textContent=saved
-      ?'The Castle of Nightmare is quiet at last. The trail beyond it is still yours to explore.'
-      :'The castle is quiet. Browser storage is unavailable, so this ending was not saved.';
+      ?'Mewtwo is at peace. The trail beyond the sanctuary is still yours to explore.'
+      :'Mewtwo is at peace. Browser storage is unavailable, so this ending was not saved.';
     overlay=endOverlay;keys.clear();
     ending.showModal();
     keepExploring.focus({preventScroll:true});
   };
   function playEpilogue(lines){
     showDialogue([...lines,
-      'The violet flames go out. For the first time, the hall is quiet.',
-      'Your partner stops at the doorway and turns toward the dawn.',
-      'The Core beats once. Beyond the mountains, a red light answers.']);
+      'Mewtwo: You came for a battle, but you fought beside your partner.',
+      'The stones rise in silence. Moonlight falls across the altar.',
+      quest.core?'The Core beats once. Beyond the mountains, a red light answers.':
+        'Beyond the mountains, a red light rises. Your partner turns toward it.']);
     endingDialogue=dialogue;
   }
   const pack = packProgress, unpack = unpackProgress;
-  packProgress = () => ({...pack(), nightmare:{...quest}});
+  packProgress = () => ({...pack(), nightmare:{...quest},demoFinaleSeen});
   unpackProgress = data => {
     unpack(data);
     if(ending.open)leaveEnding();
     quest = restore(data.nightmare);
+    demoFinaleSeen=legendDefeated&&data.demoFinaleSeen===true;
     encounter = null;endingDialogue=null;
   };
   const reset = document.querySelector('#reset'), resetGame = reset.onclick;
   reset.onclick = () => {
     resetGame();
-    if (state==='choose') {if(ending.open)leaveEnding();quest=restore();encounter=null;endingDialogue=null;}
+    if (state==='choose') {if(ending.open)leaveEnding();quest=restore();encounter=null;endingDialogue=null;demoFinaleSeen=false;}
   };
   function progress() {
     if(!quest.seen) return '';
-    if(quest.demoComplete) return 'Castle of Nightmare  /  Demo complete';
-    if(quest.core) return 'Castle of Nightmare  /  Core of Void claimed';
+    if(quest.core) return 'Core of Void claimed  /  Seek Mewtwo north of Moonlight Lake';
     if(quest.key) return 'Nightmare Key  /  Open the northern shrine';
     return 'Castle of Nightmare  /  Seek the Key Master west';
   }
@@ -88,6 +88,7 @@ const NightmareCastle = (() => {
   overlayRows = function() {
     const rows = oldRows();
     if (overlay==='quest' && quest.seen) rows.splice(rows.length-1,0,progress());
+    if (overlay==='quest' && demoFinaleSeen) rows.splice(rows.length-1,0,'Demo complete  /  Mewtwo encountered');
     return rows;
   };
 
@@ -164,14 +165,18 @@ const NightmareCastle = (() => {
         'At its far north wall, a violet arch just appeared.']);
       return;
     }
+    if(n.role==='legend'&&region==='sanctuary'&&legendDefeated&&!demoFinaleSeen){
+      playEpilogue(['The sanctuary remembers your encounter with Mewtwo.']);
+      return;
+    }
     if(!inCastle(region)) return oldInteract(n);
     if(n.role==='spring'){
       team.forEach(restoreMon);
       showDialogue('The blue flame restores your party’s HP, PP and senses.');
       sound(666,.2);
     } else if(n.role==='core'){
-      if(quest.demoComplete)return showDialogue('The empty shrine hums in time with your heartbeat.');
-      if(quest.core)return playEpilogue(['The Core stirs as you return to the empty shrine.']);
+      if(quest.core)return showDialogue(['The empty shrine hums in time with your heartbeat.',
+        'A vision returns: the Ancient Sanctuary north of Moonlight Lake.']);
       if(!quest.key) return showDialogue(['A golden lock binds the Core of Void.',
         'Defeat the Key Master in the west wing.']);
       quest.core=true;
@@ -179,7 +184,10 @@ const NightmareCastle = (() => {
       const lines=['The Nightmare Key dissolves. You take the Core of Void.'];
       if(developerMode)lines.push('Two names surface in the glass. Sin of Wrath. Vamp.');
       if(!saveGame()) lines.push('Storage unavailable. Save again from the trainer menu.');
-      playEpilogue(lines);
+      lines.push('The Core reflects a still lake under moonlight.',
+        'Find Mewtwo in the Ancient Sanctuary, north of Moonlight Lake.',
+        'Earn the Verdant Badge if the sanctuary seal is still closed.');
+      showDialogue(lines);
       sound(110,.5);
     } else if(n.role==='sentry' || n.role==='master') {
       const monster=n.role==='master'?boss:guard;
@@ -193,6 +201,10 @@ const NightmareCastle = (() => {
   };
   const oldFinish=finish;
   finish = function(message,won){
+    const captured=message.startsWith('Caught ');
+    const finale=challengeRole==='legend'&&enemy?.d===mewtwo&&!legendDefeated&&
+      ((won&&foeHP<=0)||captured);
+    const finaleSeq=seq;
     const fight=encounter;
     encounter=null;
     const victory=won && fight && fight.seq===seq && enemy?.d===fight.monster && foeHP<=0;
@@ -206,6 +218,12 @@ const NightmareCastle = (() => {
       }
     }
     oldFinish(message,won);
+    if(finale) setTimeout(()=>{
+      if(seq!==finaleSeq+1||state!=='world'||region!=='sanctuary'||!legendDefeated)return;
+      if(!saveGame())alert('Storage unavailable. Use Save adventure to retry.');
+      playEpilogue([captured?'Mewtwo lowers its eyes and accepts your bond.':
+        'Mewtwo lowers its hand. The pressure in the room fades.']);
+    },1010);
     if(victory) {
       // The v1.0 victory animation returns to the world after one second.
       // Check the battle token so a quit or load cannot write a different run.
@@ -667,7 +685,7 @@ const NightmareCastle = (() => {
     backdrop,
     get key(){return quest.key;},
     get core(){return quest.core;},
-    get demoComplete(){return quest.demoComplete;},
+    get demoComplete(){return demoFinaleSeen;},
     get progress(){return progress();},
     get runId(){return quest.runId;}
   };

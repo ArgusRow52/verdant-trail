@@ -96,12 +96,8 @@ function scenario(){
   move('s',2);move('d',20);at('nightmare',2,9);
   move('d',12);move('w',2);interact();
   assert(C.core && dialogue && !ending.open && !C.demoComplete);
-  assert(!checkpoint().demoComplete, 'Ending completed before the epilogue');
-  dismiss();assert(ending.open && C.demoComplete && checkpoint().demoComplete);
-  const before=[player.x,player.y];
-  move('s');assert.deepEqual([player.x,player.y],before);
-  document.querySelector('#demo-continue').onclick();
-  assert(!ending.open && !overlay && state==='world');
+  assert(dialogue.lines.some(line=>line.includes('Mewtwo')),'The shrine does not point to the finale');
+  dismiss();assert(!ending.open && !C.demoComplete);
   const id=C.runId;
   assert(id && checkpoint().core && checkpoint().runId===id);
   interact();dismiss();assert.equal(C.runId,id);assert(!ending.open,'Epilogue replayed unprompted');
@@ -109,13 +105,24 @@ function scenario(){
   reset();submitTrainerName(DEV_TRIGGER);submitPokemonName('Nox');dismiss();
   assert(!C.key && !C.core && !C.runId);
   reset();assert(continueNamedAdventure('Rue'));
-  assert(C.key && C.core && C.runId===id && C.demoComplete && !ending.open);
-  // A save made before the demo ending can see it without refighting the boss.
+  assert(C.key && C.core && C.runId===id && !C.demoComplete && !ending.open);
+  badges=1;travel('sanctuary',[14,8],true);interact();flush();
+  assert(enemy.d===mewtwo && challengeRole==='legend');
+  finish('Lost the battle.',false);flush();
+  assert(!legendDefeated&&!C.demoComplete&&!ending.open);
+  interact();flush();foeHP=0;finish('Won!',true);flush();
+  assert(legendDefeated && dialogue && !ending.open && !C.demoComplete);
+  dismiss();assert(ending.open && C.demoComplete);
+  const before=[player.x,player.y];move('s');assert.deepEqual([player.x,player.y],before);
+  document.querySelector('#demo-continue').onclick();
+  assert(!ending.open && !overlay && state==='world');
   const legacy=JSON.parse(localStorage.getItem(identitySlot()));
-  delete legacy.extra.nightmare.demoComplete;
+  assert(legacy.extra.demoFinaleSeen&&legacy.extra.legendDefeated);
+  delete legacy.extra.demoFinaleSeen;
+  legacy.extra.nightmare.demoComplete=true;
   localStorage.setItem(identitySlot(),JSON.stringify(legacy));
   reset();assert(continueNamedAdventure('Rue'));assert(C.core && !C.demoComplete);
-  travel('nightmare',[14,7],true);interact();dismiss();
+  travel('sanctuary',[14,8],true);interact();dismiss();
   assert(ending.open && C.demoComplete && checkpoint().runId===id);
   reset();assert(!ending.open && !C.demoComplete);
   unpackProgress({nightmare:{core:true,key:false,spent:true}});
@@ -123,4 +130,4 @@ function scenario(){
   unpackProgress({});assert(!C.progress&&!C.key&&!C.core&&!C.runId);
 }
 vm.runInContext('('+scenario.toString()+')()',realm);
-console.log('PASS Castle of Nightmare: navigation, two guards, failed duel, retry, keyed shrine, demo ending, continued exploration, old save support and save isolation.');
+console.log('PASS Castle of Nightmare: navigation, two guards, failed duel, retry, keyed shrine, Mewtwo finale, continued exploration, old save support and save isolation.');

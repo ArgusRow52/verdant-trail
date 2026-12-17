@@ -5,6 +5,13 @@
 !/README.md
 !/ASSET-CREDITS.md
 !/index.html
+!/touch.js
+!/touch.css
+!/android/
+/android/__pycache__/
+/android/local.properties
+/android/.gradle/
+/android/build/
 !/game.js
 !/effects.js
 !/capture.js
