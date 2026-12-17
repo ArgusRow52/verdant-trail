@@ -10,9 +10,9 @@ const scripts=[...files.slice(0,last+1),'v15-castle.js','v15-wrath-fx.js','v15-w
 const saved=new Map(), noop=()=>{};
 let frames=0;
 
-function boot(){
+function boot(withUI=false){
   let time=3000;
-  const timers=[],elements=new Map(),depths=[];
+  const timers=[],elements=new Map(),depths=[],wheelKeys=[];
   function advance(ms){
     const end=time+ms;
     assert(ms>=0);
@@ -42,21 +42,45 @@ function boot(){
       get:(o,k)=>o[k]??finite,
       set(o,k,v){finite(v);if(k==='globalAlpha')assert(v>=0 && v<=1);o[k]=v;return true;}
     });
-    return {getContext:()=>ctx,addEventListener:noop,focus:noop,dataset:{},width:480,height:320};
+    const parts=new Map();
+    let markup='',wheelButtons=[];
+    return {
+      getContext:()=>ctx,addEventListener:noop,focus:noop,dataset:{},width:480,height:320,
+      append:noop,insertBefore:noop,setAttribute:noop,children:[],style:{setProperty:noop},
+      classList:{toggle:noop},
+      querySelector(selector){
+        const match=selector.match(/^button\[data-i="(\d+)"\]$/);
+        if(match)return wheelButtons[+match[1]];
+        if(!parts.has(selector))parts.set(selector,element());
+        return parts.get(selector);
+      },
+      querySelectorAll(){return wheelButtons;},
+      get innerHTML(){return markup;},
+      set innerHTML(html){
+        markup=html;
+        wheelButtons=Array.from(html.matchAll(/<button data-i="(\d+)" class="v-mark" aria-label="([^"]+)"/g),
+          ([,i,label])=>({dataset:{i},label,tagName:'BUTTON',focus:noop,classList:{toggle:noop}}));
+      }
+    };
   }
   const env=vm.createContext({
-    document:{
+    document:{body:element(),
       querySelector(id){if(!elements.has(id))elements.set(id,element());return elements.get(id);},
       createElement:element
     },
-    window:{addEventListener:noop},Image:class{},requestAnimationFrame:noop,
+    window:{addEventListener(type,fn,capture){if(type==='keydown'&&capture)wheelKeys.push(fn);}},Image:class{},requestAnimationFrame:noop,
     localStorage:{getItem:id=>saved.get(id)||null,setItem:(id,v)=>saved.set(id,v)},
     performance:{now:()=>time},setTimeout:(fn,ms)=>timers.push({at:time+ms,fn}),
     setInterval:noop,clearInterval:noop,Math:Object.assign(Object.create(Math),{random:()=>.5}),
+    key(key){
+      wheelKeys.forEach(fn=>fn({key,altKey:false,ctrlKey:false,metaKey:false,repeat:false,
+        stopImmediatePropagation:noop,preventDefault:noop}));
+    },
     assert,advance,balanced(){assert(depths.every(d=>!d.length),'Canvas stack leak');frames++;}
   });
   const run=(src,filename='wrath scenario')=>vm.runInContext(src,env,{filename});
-  scripts.forEach(file=>run(read(file),file));
+  const uiScripts=['v14-glyphs.js','v15-items.js','v15-field.js'];
+  scripts.concat(withUI?uiScripts:[]).forEach(file=>run(read(file),file));
   run('('+fixtures.toString()+')()');
   return fn=>run('('+fn.toString()+')()');
 }
@@ -238,8 +262,10 @@ test(function(){
 });
 
 test(function(){
-  assert.equal(Wrath.skills.length,4);
-  for(const [run,picks] of [[0,[0,1,2]],[1,[3,2,0]]]){
+  assert.equal(Wrath.skills.length,6);
+  assert.equal(Wrath.skills[4].name,"Ashen Hex");
+  assert.equal(Wrath.skills[5].name,"Hollow Rend");
+  for(const [run,picks] of [[0,[0,1,2]],[1,[3,5,4]]]){
     const p=start('spells-'+run,'dev');
     const baseline=JSON.stringify([p.pp,p.arts,p.d.moves]);
     if(run){p.evolved=true;ensureMon(p);assert(p.evolved && Wrath.eligible(p));}
@@ -256,11 +282,12 @@ test(function(){
       assert.equal(s.rounds,2-j);
       const ms=fx.dur, impact=Math.round(ms*.64);
       advance(impact);sample();
-      const heal=Math.round((prior-foeHP)*[1,.65,.55,.35][i]);
+      const heal=Math.round((prior-foeHP)*[1,.65,.55,.35,.45,.5][i]);
       assert.equal(p.hp,Math.min(1+heal,p.max));
       assert.equal(fx.healed,p.hp-1);
       if(i===1)assert.equal(enemyStatus,'WEAK');
       if(i===2)assert.equal(enemyStatus,'POISON');
+      if(i===4)assert.equal(enemyStatus,'BURN');
       advance(ms-impact+430);
       assert.equal(fx.from,'enemy');
       const duration=fx.dur;
@@ -283,7 +310,7 @@ test(function(){
   // and leave exactly the unspent selection time after both animations end.
   const p=start('deadline','dev');
   duel();hit();advance(1500+11990);
-  assert(!Wrath.choose(4));
+  assert(!Wrath.choose(6));
   assert(Wrath.choose(3));
   assert(!Wrath.choose(1),'Back-to-back input started a second attack');
   advance(fx.dur+430);
@@ -330,10 +357,31 @@ test(function(){
       Wrath.aura(now()+25*i);Wrath.effect(i/60);balanced();
     }
   }
-  for(let idx=0;idx<4;idx++)for(let i=0;i<=60;i++){
+  for(let idx=0;idx<Wrath.skills.length;idx++)for(let i=0;i<=60;i++){
     WrathFX.cast(idx,i/60,i>=39?24:0);
     balanced();
   }
 });
 
-console.log('PASS v1.5: Primordial-only Wrath, regular Mimikyu exclusion, both Primordial forms, status KOs, timed flurry, drain, 4 skills, immortality, expiry, reset, reload, save isolation and '+frames+' balanced effect frames.');
+boot(true)(function(){
+  const marks=()=>document.querySelector('#v-wheel').querySelectorAll('[data-i]');
+  const rage=id=>{
+    start(id,'dev');duel();hit();advance(1500);
+    FieldUI.sync(now());
+    assert.equal(marks().length,6);
+    assert(marks()[4].label.includes('Ashen Hex'));
+    assert(marks()[5].label.includes('Hollow Rend'));
+  };
+  rage('ui-key');
+  key('7');assert(!fx && menu==='moves');
+  key('5');assert.equal(fx.move,'Ashen Hex');
+  rage('ui-click');
+  marks()[5].onclick();assert.equal(fx.move,'Hollow Rend');
+  rage('ui-wrap');
+  key('ArrowLeft');key('Enter');assert.equal(fx.move,'Hollow Rend');
+  start('ui-normal');duel();menu='moves';FieldUI.sync(now());
+  assert.equal(marks().length,7);
+  assert(marks()[4].label.includes('Bag')&&marks()[5].label.includes('Party'));
+  key('5');assert.equal(menu,'bag');
+});
+console.log('PASS v1.5: Primordial-only Wrath, regular Mimikyu exclusion, both Primordial forms, status KOs, timed flurry, drain, 6 skills, wheel click and keyboard, immortality, expiry, reset, reload, save isolation and '+frames+' balanced effect frames.');

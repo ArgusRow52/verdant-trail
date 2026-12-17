@@ -91,7 +91,7 @@ const FieldUI = (() => {
     if(busy||menu!=='moves'||!actions[i])return;
     showAction(i);
     if(actions[i].disabled) return;
-    if(i<4) select(i);
+    if(i<4||Wrath.current()) select(i);
     else menu=['bag','team','root'][i-4];
     c.focus({preventScroll:true});
   }
@@ -100,7 +100,7 @@ const FieldUI = (() => {
   function buildWheel(p,rage) {
     actions=choices(p,rage);
     // Normal commands start down-left. Temporary moves start up-left.
-    const n=actions.length, step=TAU/n, start=n===4?-Math.PI*.75:Math.PI/2+step;
+    const n=actions.length, step=TAU/n, start=rage?(n===4?-Math.PI*.75:-Math.PI/2):Math.PI/2+step;
     const dir=i=>start+step*i;
     let svg=`<svg class="v-dial" viewBox="0 0 500 500">
       <defs><linearGradient id="vt-brass" x2=".8" y2="1">
@@ -161,7 +161,8 @@ const FieldUI = (() => {
     $('#v-cancel').hidden=!!s;
     $('#v-meter').hidden=!s;
     if(s){
-      if(frenzy&&!Wrath.quiet() && hot!==s.hits%4) showAction(s.hits%4);
+      const pulse=Math.max(0,s.hits-1)%actions.length;
+      if(frenzy&&!Wrath.quiet() && hot!==pulse) showAction(pulse);
       const left=frenzy?clamp((t-s.start)/Wrath.surgeMs):clamp((s.until-t)/Wrath.limit);
       $('#v-meter strong').textContent=frenzy?'Sin of Wrath  ·  '+s.hits+' / 6':
         'Berserk  ·  '+s.rounds+(s.rounds===1?' turn':' turns')+'  ·  '+(left*12).toFixed(1)+' s';
@@ -451,7 +452,7 @@ const FieldUI = (() => {
         else commit(hot);
       }
     } else if(/^[1-7]$/.test(k)){
-      if(!e.repeat)commit(+k-1);
+      if(!e.repeat&&(!s||+k<=Wrath.skills.length))commit(+k-1);
     } else {
       const dir=['arrowright','arrowdown','s','d'].includes(k)?1:-1;
       showAction((hot+dir+actions.length)%actions.length);

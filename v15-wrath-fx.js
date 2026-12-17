@@ -412,13 +412,36 @@ const WrathFX = (() => {
       glint(tx,ty,78,pulse,-.2);
     }
   }
-  const spells=[bite,chain,briars,eclipse];
+  function ashenHex(f) {
+    const arrive=smooth(.17,.59,f), a=gate(f,.12,.27,.82,.98);
+    const x=vlerp(sx,tx,arrive), y=vlerp(sy-12,ty+9,arrive)-26*sin(PI*arrive);
+    const impact=smooth(.60,.79,f), radius=13+40*impact;
+    vglow(x,y,32+24*impact,gold,.43*a);
+    voval(x,y,radius,radius*.56,salmon,1.8,a);
+    for(let i=0;i<8;i++){
+      const theta=i*tau/8+f*3;
+      const [px,py]=polar(x,y,radius,theta);
+      const rise=7+24*impact*(.5+vhash(i+337));
+      blade(u=>[px+10*sin(PI*u)*cos(theta),py-rise*u],0,1,3.5,gold,a,true);
+      jewel(px,py,3+2*sin(f*tau+i),theta,a,gold);
+    }
+  }
+  function hollowRend(f) {
+    const sweep=smooth(.28,.70,f), a=gate(f,.24,.45,.74,.94);
+    for(const d of [-1,1]){
+      const arc=u=>[vlerp(sx+12,tx+51,u),ty+d*(u-.76)*81+19*sin(PI*u)];
+      blade(arc,Math.max(0,sweep-.58),sweep,11,plum,a,true);
+      if(sweep>.01) jewel(...arc(sweep),5,d*f*8,a,ivory);
+    }
+    glint(tx,ty,49,gate(f,.57,.64,.72,.91),.76);
+  }
+  const spells=[bite,chain,briars,eclipse,ashenHex,hollowRend];
   function cast(index,f,healed=0) {
     if(!spells[index] || f<=0 || f>=1)return;
     g.save();g.beginPath();g.rect(0,0,480,235);g.clip();
     g.globalAlpha*=gate(f,0,.05,.94,1);
     const focus=gate(f,.01,.14,.23,.43), hit=clamp((f-.615)/.345);
-    const accent=[salmon,gold,plum,gold][index];
+    const accent=[salmon,gold,plum,gold,gold,plum][index];
     if(focus){
       vglow(sx,sy,52,red,.4*focus);
       const r=43-11*smooth(0,.31,f);

@@ -4,14 +4,16 @@ const Wrath = (() => {
   const surgeMs=1500, limit=12000;
   const skills=[
     ['Crimson Fang',30,'fang','pounce',1500,1,'Recover all damage dealt as HP.'],
-    ['Vein Chain',33,'chains','sweep',1750,.65,'Drain 65% as HP and weaken the foe.'],
-    ['Briar Reign',36,'thorn','charge',1850,.55,'Drain 55% as HP and poison the foe.'],
-    ['Wrath Eclipse',54,'eclipse','charge',2110,.35,'Consume a black sun. Drain 35% as HP.']
-  ].map(([name,power,glyph,motion,ms,vamp,description],i)=>{
+    ['Vein Chain',33,'chains','sweep',1750,.65,'Drain 65% as HP and weaken the foe.','WEAK'],
+    ['Briar Reign',36,'thorn','charge',1850,.55,'Drain 55% as HP and poison the foe.','POISON'],
+    ['Wrath Eclipse',54,'eclipse','charge',2110,.35,'Consume a black sun. Drain 35% as HP.'],
+    ['Ashen Hex',32,'flame','charge',1690,.45,'Ignite a ring of embers. Drain 45% as HP and burn the foe.','BURN'],
+    ['Hollow Rend',41,'dark','sweep',1610,.5,'Cross two shadow blades. Drain 50% as HP.']
+  ].map(([name,power,glyph,motion,ms,vamp,description,status],i)=>{
     moveType[name]='Dark';
     moveSpecs[name]=[motion==='charge'?'cast':'dash',ms,'#ff3854'];
     attackMotion[name]=motion;
-    return {name,power,glyph,vamp,description,i,move:[name,'primordial',power]};
+    return {name,power,glyph,vamp,description,status,i,move:[name,'primordial',power]};
   });
   attackMotion['Sin of Wrath']='sweep';
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -111,8 +113,7 @@ const Wrath = (() => {
       if(skill && before>foeHP){
         const damage=before-foeHP;
         const heal=drain(p,damage,skill.vamp);
-        if(foeHP>0 && skill.i===1) enemyStatus='WEAK';
-        if(foeHP>0 && skill.i===2) enemyStatus='POISON';
+        if(foeHP>0 && skill.status) enemyStatus=skill.status;
         if(fx) fx.healed=heal;
         msg=skill.name+'  /  '+damage+' DMG  /  Vamp +'+heal+' HP';
       } else if(from==='enemy' && p.hp===1) msg='Immortal  /  The Core holds at 1 HP.';

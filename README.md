@@ -40,9 +40,9 @@ Follow Whispering Forest into Forgotten Cave. The violet arch at the north wall 
 The Core grants **Sin of Wrath** and **Vamp** only to Primordial Mimikyu, including its evolved form, with one activation per saved adventure. Regular Mimikyu keeps Disguise and cannot use the Berserk attacks or spend the activation.
 
 - **Sin of Wrath** interrupts the first lethal hit after the Core is claimed. The wheel glitches for 1.5 seconds while Mimikyu delivers six automatic strikes. HP cannot fall below one while Berserk is active.
-- **Vamp** restores HP from damage actually dealt, capped at full health. The automatic hits and Crimson Fang return 100%, Vein Chain returns 65% and weakens, Briar Reign returns 55% and poisons, and Wrath Eclipse returns 35%.
+- **Vamp** restores HP from damage actually dealt, capped at full health. The automatic hits and Crimson Fang return 100%, Vein Chain returns 65% and weakens, Briar Reign returns 55% and poisons, Wrath Eclipse returns 35%, Ashen Hex returns 45% and burns, and Hollow Rend returns 50%.
 
-The four temporary attacks disappear when the battle ends, after three rounds or after a total of 12 seconds spent choosing attacks, whichever comes first. Attack animations and enemy turns pause the countdown. The original equipment, move PP and skill tree stay intact.
+Use **1–6**, the arrow keys, or click a slice to select one of six temporary attacks. They disappear when the battle ends, after three rounds or after a total of 12 seconds spent choosing attacks, whichever comes first. Attack animations and enemy turns pause the countdown. The original equipment, move PP and skill tree stay intact.
 
 The quest saves in `extra.nightmare`. On activation the game writes the spent flag to the matching checkpoint and records the adventure ID in browser storage, so reloading during the first attack still consumes the activation. Use the same browser profile and origin with storage enabled. If storage is blocked, progress can only be guaranteed within the current session.
 
