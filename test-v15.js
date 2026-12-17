@@ -268,7 +268,7 @@ test(function(){
   for(const [run,picks] of [[0,[0,1,2]],[1,[3,5,4]]]){
     const p=start('spells-'+run,'dev');
     const baseline=JSON.stringify([p.pp,p.arts,p.d.moves]);
-    if(run){p.evolved=true;ensureMon(p);assert(p.evolved && Wrath.eligible(p));}
+    if(run){p.formStage=2;ensureMon(p);assert(p.formStage===2 && Wrath.eligible(p));}
     duel();hit();frenzy();advance(1500);
     const s=Wrath.current();
     for(const [j,i] of picks.entries()){

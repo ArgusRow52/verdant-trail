@@ -14,4 +14,42 @@ r('overworld('+t+')');assert(r('team[0].evolved'));assert(r('canUseSignature(tea
 r('openOverlay("arts");overlayIndex=0;overlayAction();overlayIndex=0;overlayAction()');assert.equal(r('team[0].arts[0]'),'Ember Fang');r('overlay=null;saveGame()');assert.equal(saved.get('verdant-trail-v1-save'),normal);r('document.querySelector("#reset").onclick();continueNamedAdventure(DEV_TRIGGER)');assert(r('team[0].evolved'));assert.equal(r('team[0].arts[0]'),'Ember Fang');assert.equal(r('team[0].hp'),201);
 r('begin(dex[1])');flush();let before=audioNodes;r('strike("player",team[0].d.moves[0],()=>{})');assert(audioNodes>before);flush();assert(r('foeHP<foeMax'));r('for(const n of primordialNames){fx={from:"player",move:n,type:"primordial",start:0,dur:1000};for(const f of [.1,.4,.65,.9])drawFX(f,f*1000)}');r('fx=null;state="world";document.querySelector("#reset").onclick();continueNamedAdventure("")');assert.equal(r('trainerName'),'Alice');assert(!r('developerMode'));
 for(const id of ['pikachu','gengar','mimikyu','sylveon','primordial-mimikyu'])for(const v of ['front','back'])for(const k of ['charge','pounce','sweep'])for(let i=0;i<8;i++)assert(fs.statSync(__dirname+'/sprites/'+id+'-'+v+'-'+k+'-'+i+'.png').size>100);
+// Level thresholds, legacy-save migration and the actual sprite routes.
+r('document.querySelector("#reset").onclick();continueNamedAdventure(DEV_TRIGGER);state="world";dialogue=null;overlay=null');
+const legacy=JSON.parse(saved.get('verdant-trail-v1-save-developer'));
+delete legacy.team[0].formStage;
+saved.set('verdant-trail-v1-save-developer',JSON.stringify(legacy));
+assert(r('continueNamedAdventure(DEV_TRIGGER)'));
+assert.equal(r('team[0].formStage'),1);
+r('dialogue=null; overlay=null; team[0].level=24; ensureMon(team[0])');
+assert(!r('awakenPrimordial(team[0])'));
+t+=5000;
+r('dialogue=null;team[0].level=25;overworld('+t+')');
+assert.equal(r('team[0].formStage'),2);
+assert.equal(r('team[0].d.title'),r('DEV_FINAL_TITLE'));
+assert.equal(r('primordialEvolution.old.formStage'),1);
+assert.equal(r('primordialEvolution.next.formStage'),2);
+assert.equal(r('team[0].max'),271);
+assert(r('canUseSignature(team[0])'));
+assert(!r('awakenPrimordial(team[0])'));
+t+=4100;r('overworld('+t+');document.querySelector("#reset").onclick();continueNamedAdventure(DEV_TRIGGER)');
+assert.equal(r('team[0].formStage'),2);
+assert.equal(r('team[0].d.formStage'),2);
+assert.equal(saved.get('verdant-trail-v1-save'),normal);
+const clipCount={idle:4,cast:4,dash:4,hurt:3,charge:4,pounce:4,sweep:4};
+for(let stage=0;stage<3;stage++){
+ assert.equal(r('primordialPortrait({...primordial,formStage:'+stage+'}).src'),'sprites/primordial-meshy/'+stage+'-front-idle-0.png');
+ for(const view of ['front','back'])for(const [clip,count] of Object.entries(clipCount)){
+  const last=r('clips.'+clip)-1;
+  assert(r('frames["primordial-mimikyu-meshy-'+stage+'-'+view+'-'+clip+'-'+last+'"].src').includes('/'+stage+'-'+view+'-'+clip+'-'));
+  for(let f=0;f<count;f++){
+   const data=fs.readFileSync(__dirname+'/sprites/primordial-meshy/'+stage+'-'+view+'-'+clip+'-'+f+'.png');
+   assert.equal(data.toString('ascii',12,16),'IHDR');
+   assert.equal(data.readUInt32BE(16),160);
+   assert.equal(data.readUInt32BE(20),160);
+   assert.equal(data[25],6);
+  }
+ }
+}
+console.log('PASS all three Meshy forms, both evolution thresholds, legacy save migration and 162 RGBA frames.');
 console.log('PASS v1.2: level 5 start, all 5 unlock milestones, evolution and HP persistence, art re-equipping, developer save isolation, SFX synthesis, all primordial effects, 240 new model-derived frames.');

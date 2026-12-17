@@ -1,5 +1,42 @@
 /* v1.2 - Primordial progression and evolution */
 const DEV_EVOLVED_TITLE='The Primordial Dark Sovereign';
+const DEV_FINAL_TITLE='The Primordial Eclipse';
+const primordialForms=[
+ {title:DEV_TITLE,hp:146,level:5},
+ {title:DEV_EVOLVED_TITLE,hp:166,level:15},
+ {title:DEV_FINAL_TITLE,hp:186,level:25}
+];
+function primordialStage(p){
+ return Number.isInteger(p?.formStage)&&primordialForms[p.formStage]?p.formStage:p?.evolved?1:0;
+}
+const primordialSpriteId=stage=>DEV_ID+'-meshy-'+stage;
+const primordialClipFrames={idle:4,cast:4,dash:4,hurt:3,charge:4,pounce:4,sweep:4};
+let primordialSpritesLoaded=false;
+function loadPrimordialSprites(){
+ if(primordialSpritesLoaded)return;
+ primordialSpritesLoaded=true;
+ for(let stage=0;stage<primordialForms.length;stage++)for(const view of ['front','back']){
+  const id=primordialSpriteId(stage);
+  for(const [clip,count] of Object.entries(primordialClipFrames)){
+   const images=Array.from({length:count},(_,k)=>{
+    const im=new Image();im.src='sprites/primordial-meshy/'+stage+'-'+view+'-'+clip+'-'+k+'.png';
+    return im;
+   });
+   if(clip==='idle')imgs[id+'-'+view]=images[0];
+   const slots=clips[clip]||count;
+   for(let j=0;j<slots;j++){
+    const sample=clip==='idle'?Math.floor(j*count/slots):Math.round(j*(count-1)/Math.max(1,slots-1));
+    frames[id+'-'+view+'-'+clip+'-'+j]=images[sample];
+   }
+  }
+ }
+}
+function primordialPortrait(d){
+ if(d?.id!==DEV_ID)return null;
+ return imgs[primordialSpriteId(primordialStage(d))+'-front']||null;
+}
+const setDevForms=setDevMode;
+setDevMode=function(on){setDevForms(on);if(on)loadPrimordialSprites()};
 const artsTable=[
  [5,0,['Ember Fang','primordial',20],20,'A burning bite that scorches the foe.'],
  [5,1,['Ashen Pulse','primordial',22],18,'A pulse of dark fire with a chance to weaken.'],
@@ -28,29 +65,33 @@ const ensure12=ensureMon;ensureMon=function(p){
  p.arts=p.arts.map((n,i)=>artMap[n]&&artMap[n][0]<=at?n:artsTable[i][2][0]);
  moves=p.arts.map(n=>artMap[n][2]);
  }
- p.d={...p.d,name:p.nickname,title:p.evolved?DEV_EVOLVED_TITLE:DEV_TITLE,hp:p.evolved?166:146,evolved:!!p.evolved,moves};
+ p.formStage=primordialStage(p);const form=primordialForms[p.formStage];p.evolved=p.formStage>0;
+ p.d={...p.d,name:p.nickname,title:form.title,hp:form.hp,evolved:p.evolved,formStage:p.formStage,moves};
  p.max=p.d.hp+(p.level-8)*5;
  for(let n of p.arts)if(p.pp[n]===undefined)p.pp[n]=movePP[n];
  p.hp=Math.max(0,Math.min(originalHp??p.hp,p.max));return p
 };
 const exp12=experience;experience=function(p,n){let old=p?.level||0,previous=p?.d?.id===DEV_ID?p.arts?.slice():null,l=exp12(p,n);if(p?.d?.id===DEV_ID){ensureMon(p);if(p.level>old&&previous){let learned=artsTable.filter(a=>a[0]>old&&a[0]<=p.level).map(a=>a[2][0]);if(learned.length)lastResult='New art: '+learned.join(', ')}}return l};
 function canUseSignature(p){return p?.d.id!==DEV_ID||!!p.evolved}
-const submit12=submitPokemonName;submitPokemonName=function(raw){let ok=submit12(raw);if(ok){let p=team[0];p.level=5;p.xp=0;p.arts=null;p.artsLevel=4;p.evolved=false;p.pp={};p.hp=146;ensureMon(p);restoreMon(p);showDialogue(['Welcome, Neox.','Your primordial companion begins at level 5.','Press P for the skill tree. Start with 3 points.','Earn 2 points per level and equip four skills.','At level 15, its true form will awaken.']);}return ok};
+const submit12=submitPokemonName;submitPokemonName=function(raw){let ok=submit12(raw);if(ok){let p=team[0];p.level=5;p.xp=0;p.arts=null;p.artsLevel=4;p.formStage=0;p.evolved=false;p.pp={};p.hp=146;ensureMon(p);restoreMon(p);showDialogue(['Welcome, Neox.','Your primordial companion begins at level 5.','Press P for the skill tree. Start with 3 points.','Earn 2 points per level and equip four skills.','Evolutions awaken at levels 15 and 25.']);}return ok};
 function awakenPrimordial(p){
- if(!developerMode||!p||p.d.id!==DEV_ID||p.evolved||p.level<15)return false;
- let old={...p.d,evolved:false,title:DEV_TITLE};p.evolved=true;ensureMon(p);restoreMon(p);primordialEvolution={old,next:{...p.d},start:performance.now(),dur:3900};overlay=null;dialogue=null;keys.clear();playBattleSfx('evolution','primordial',3900);return true
+ if(!developerMode||!p||p.d.id!==DEV_ID||primordialEvolution)return false;
+ const nextStage=primordialStage(p)+1,form=primordialForms[nextStage];
+ if(!form||p.level<form.level)return false;
+ const old={...p.d};p.formStage=nextStage;ensureMon(p);restoreMon(p);
+ primordialEvolution={old,next:{...p.d},start:performance.now(),dur:3900};overlay=null;dialogue=null;keys.clear();playBattleSfx('evolution','primordial',3900);return true
 }
 const world12=overworld;overworld=function(t){
- if(!primordialEvolution&&developerMode&&state==='world'&&!dialogue&&!overlay&&!evolution){let p=team.find(q=>q.d.id===DEV_ID&&q.level>=15&&!q.evolved);if(p)awakenPrimordial(p)}
+ if(!primordialEvolution&&developerMode&&state==='world'&&!dialogue&&!overlay&&!evolution){let p=team.find(q=>q.d.id===DEV_ID&&q.level>=(primordialForms[primordialStage(q)+1]?.level??Infinity));if(p)awakenPrimordial(p)}
  world12(t);if(!primordialEvolution)return;
  const ev=primordialEvolution,f=clamp((t-ev.start)/ev.dur);r(0,0,W,288,'#120e0b');
  let glow=g.createRadialGradient(240,139,0,240,139,160);glow.addColorStop(0,'#72421e');glow.addColorStop(.4,'#2c1b10');glow.addColorStop(1,'#120e0b');g.fillStyle=glow;g.fillRect(0,0,W,288);
- text(f<.72?'A PRIMORDIAL FORCE AWAKENS':'THE PRIMORDIAL DARK SOVEREIGN',240,32,'#ffe2b3',14,'center');
+ text(f<.72?'A PRIMORDIAL FORCE AWAKENS':ev.next.title.toUpperCase(),240,32,'#ffe2b3',14,'center');
  let d=f<.52?ev.old:ev.next,scale=1+Math.sin(f*16*Math.PI)*.035;g.save();g.shadowColor='#ffad61';g.shadowBlur=15;sprite(d,'front',240-96*scale,135-96*scale,192*scale);g.restore();
  for(let i=0;i<24;i++){let a=i*2.399+f*9,rr=38+95*Math.sin(f*Math.PI);orb(240+Math.cos(a)*rr,139+Math.sin(a)*rr*.68,1.5+rand(i)*2,'#ffc17d',.65)}
  for(let i=0;i<3;i++)ring(240,139,35+i*20+f*36,'#ffc48b',2,(1-f)*.6);
  flash('#fff0cb',.55*Math.exp(-Math.pow((f-.52)*18,2)));
- if(f>.72){text(ev.next.name+' has evolved!',240,251,'#ffe4b3',17,'center');text('GENESIS OF ASH  /  NOCTURNE\'S END',240,271,'#ffb971',10,'center')}
+ if(f>.72){text(ev.next.name+' has evolved!',240,251,'#ffe4b3',17,'center');text(ev.next.formStage===1?'GENESIS OF ASH  /  NOCTURNE\'S END':'FINAL EVOLUTION',240,271,'#ffb971',10,'center')}
  if(f>=1){primordialEvolution=null;alert('Primordial evolution complete!');saveGame()}
 };
 const walk12=walk;walk=function(t){if(!primordialEvolution)walk12(t)};
@@ -71,6 +112,10 @@ const artAct12=overlayAction;overlayAction=function(){let p=team.find(q=>q.d.id=
 const artDraw12=drawOverlay;drawOverlay=function(t){artDraw12(t);if(overlay==='arts'||overlay==='artslot'){r(43,20,395,23,'#f5f2db');text(overlay==='arts'?'PRIMORDIAL ARTS':'CHOOSE MOVE SLOT',45,38,'#9b582c',15)}};
 window.addEventListener('keydown',e=>{if(state==='world'&&identityReady&&!dialogue&&!evolution&&!primordialEvolution&&!e.repeat&&e.key.toLowerCase()==='p'&&developerMode&&team.some(p=>p.d.id===DEV_ID)){openOverlay('arts')}});
 const evolvedDraw12=sprite;sprite=function(d,v,x,y,size,flip=false,opacity=1){
+ if(d.id===DEV_ID){
+  const key=primordialSpriteId(primordialStage(d)),image=imgs[key+'-'+v];
+  if(image?.complete&&image.naturalWidth){evolvedDraw12({...d,id:key},v,x,y,size,flip,opacity);return;}
+ }
  if(d.id!==DEV_ID||!d.evolved){evolvedDraw12(d,v,x,y,size,flip,opacity);return}
  let t=state==='battle'?battleTime:performance.now(),ox=0,oy=0;if(state==='battle'&&fx?.move&&((v==='back')===(fx.from==='player'))&&typeof motionOffset==='function'){[ox,oy]=motionOffset(attackMotion[fx.move]||moveSpecs[fx.move]?.[0],clamp((t-fx.start)/fx.dur),v)}let cx=x+size*.5+ox,cy=y+size*.61+oy,wave=Math.sin(t/290),strength=fx?.move&&state==='battle'?.95:.7;
  g.save();g.globalAlpha=opacity*strength;g.shadowColor='#ff9c43';g.shadowBlur=5;
@@ -81,7 +126,7 @@ const evolvedDraw12=sprite;sprite=function(d,v,x,y,size,flip=false,opacity=1){
  ring(cx,cy-size*.45,size*.115,'#ffb76e',Math.max(1,size*.008),.9);ring(cx,cy-size*.45,size*.085,'#ffe0a6',1,.65);
  g.restore();evolvedDraw12(d,v,x-size*.045,y-size*.085,size*1.09,flip,opacity)
 };
-const battle12=battle;battle=function(t){battle12(t);if(typeof FieldUI!=='undefined')return;let p=team[active];if(p?.d.id===DEV_ID){r(294,225,178,10,'#3a2718');text(p.evolved?'THE PRIMORDIAL DARK SOVEREIGN':'THE PRIMORDIAL DARK POKEMON',383,233,'#ffe4bd',8,'center')}};
+const battle12=battle;battle=function(t){battle12(t);if(typeof FieldUI!=='undefined')return;let p=team[active];if(p?.d.id===DEV_ID){r(294,225,178,10,'#3a2718');text(p.d.title.toUpperCase(),383,233,'#ffe4bd',8,'center')}};
 const draw12=drawFX;drawFX=function(f,t){
  if(!['Ember Fang','Ashen Pulse','Shadow Step','Cinder Ward','Genesis of Ash'].includes(fx?.move)){draw12(f,t);return}
  f=clamp(f);let name=fx.move,from=fx.from==='player',a=from?[130,158]:[352,69],b=from?[352,69]:[130,158],q=smooth(.22,.64,f),x=a[0]+(b[0]-a[0])*q,y=a[1]+(b[1]-a[1])*q,hit=clamp((f-.56)/.44),col='#ffb56e',pulse=Math.sin(f*Math.PI);

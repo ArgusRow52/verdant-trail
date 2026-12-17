@@ -25,6 +25,7 @@ Open http://127.0.0.1:8080 in your browser. Use the same URL each session for co
 - M: trainer menu; P: Primordial Arts (developer companion); Space: dodge.
 - B: Bond Awakening; Q: signature attack; N: music; V: enhanced SFX; X: cinematic VFX.
 - Nocturne's End is DarkNox's signature, unlocked at level 15 after evolution, not a normal equipped attack.
+- Primordial Mimikyu uses three Meshy models: base at level 5 (unsuffixed archive), first evolution at level 15 (1), second evolution at level 25 (2). Older evolved saves keep the first evolution and unlock the second on meeting its level requirement.
 
 ## Battle wheel and collections
 
@@ -73,7 +74,8 @@ The existing developer save retains slot names, HP and PP. Each companion stores
 | v08-progression.js / v09-challenges.js | Progression, challenges, species and evolution |
 | v10-polish.js | Integration and presentation |
 | v11-identity.js | Trainer naming and developer-only companion |
-| v12-primordial.js | DarkNox progression, move slots and evolved form |
+| v12-primordial.js | DarkNox progression, move slots, three visual forms and evolution save migration |
+| render_primordial_meshy.py | Blender rig, packed materials and sprite renderer for all three Meshy forms |
 | v12-motion-audio.js | Extra animation clips and Web Audio SFX |
 | v13-cinematic-vfx.js | 36 cinematic attack profiles and particle drawing helpers |
 | v14-arts.js | Skill definitions, prerequisites, save compatibility, combat bonuses and hit effects |
@@ -106,6 +108,8 @@ python make_primordial_orange.py
 ```
 
 Rendering regenerates the corresponding PNGs in sprites/. Commit edited inputs and generated outputs together. On Windows, substitute the full Blender executable path if it is not on PATH. The game runs without Blender or Python if you only edit JavaScript and use the existing sprites.
+
+The active Primordial art uses the three packed Blender scenes in `blender/primordial-meshy-stage-0.blend` through `stage-2.blend`. Each has a five-bone rig and seven editable animation actions. The browser uses 162 transparent sprites, not the full Blender meshes. To rebuild from the original three Downloads ZIPs, run `blender -b --python render_primordial_meshy.py` from this folder (or append `-- 0`, `-- 1`, or `-- 2` for one form). Copy any edited Blender scenes before rerunning because this command rebuilds those scenes from the FBX originals. The older orange recolor remains a fallback.
 
 ## Tests
 

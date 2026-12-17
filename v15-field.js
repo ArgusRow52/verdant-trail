@@ -231,7 +231,7 @@ const FieldUI = (() => {
   function roster(){
     if(view==='bag'||view==='shop')return itemList();
     const inDex=view==='dex',starter=view==='starter';
-    const list=starter?dex.slice(0,4).map(d=>({d})):inDex?dex.map(d=>({d})):view==='storage'?[...team,...storage]:team;
+    const list=starter?dex.slice(0,4).map(d=>({d})):inDex?dex.map(d=>d.id===DEV_ID?([...team,...storage].find(p=>p.d.id===DEV_ID)||{d}):{d}):view==='storage'?[...team,...storage]:team;
     return list.map((p,i)=>{
       const d=p.d,seen=!inDex||seenDex.has(d.id),caught=caughtDex.has(d.id);
       const name=seen?d.name:'Unknown',lead=!starter&&!inDex&&i===active;
@@ -256,7 +256,7 @@ const FieldUI = (() => {
   function art(v) {
     if(v.item) return relicIcon(v.id);
     if(!v.seen) return '<span class="v-unknown">?</span>';
-    const im=v.d.id==='sylveon'?frames['sylveon-front-idle-0']:imgs[v.d.id+'-front'];
+    const im=(v.d.id===DEV_ID?primordialPortrait(v.d):null)||(v.d.id==='sylveon'?frames['sylveon-front-idle-0']:imgs[v.d.id+'-front']);
     if(im) return '<img draggable="false" class="'+(v.d.id==='sylveon'?'v-ribbon':'')+'" src="'+safe(im.getAttribute('src'))+'" alt="">';
     return '<canvas width="240" height="240" aria-hidden="true"></canvas>';
   }
@@ -278,7 +278,7 @@ const FieldUI = (() => {
     const {p,d,seen,item,name}=v;
     book.style.setProperty('--tone',v.color);
     const rank=item?'× '+v.count:p.level?'Lv. '+p.level:'#'+String(i+1).padStart(3,'0');
-    const sub=item?(view==='shop'?'In bag · '+v.count:v.id==='core'||v.id==='key'?'Key item':v.id==='coins'?'Currency':v.id==='stone'?'Evolution':v.id==='potion'?'Medicine':'Capture'):seen?d.type:'Undiscovered';
+    const sub=item?(view==='shop'?'In bag · '+v.count:v.id==='core'||v.id==='key'?'Key item':v.id==='coins'?'Currency':v.id==='stone'?'Evolution':v.id==='potion'?'Medicine':'Capture'):seen?(d.id===DEV_ID?d.title:d.type):'Undiscovered';
     const trait=seen && Wrath.eligible(p) && NightmareCastle.core;
     const detail=item?`<p>${v.description}</p>
       ${i===0&&view==='bag'?'<span>'+safe(team[active].d.name)+' · '+team[active].hp+' / '+team[active].max+' HP</span>':''}`:
