@@ -123,8 +123,23 @@ first(function(){
   assert.equal(team[active].hp,0);
   assert(!NightmareCastle.spent && !Wrath.current());
 
-  // Checkpoint must be marked spent at the damage tick, before any surge hits.
-  const p=start('normal-checkpoint');
+  // Regular Mimikyu keeps Disguise but never spends the Core or sees Berserk moves.
+  const regular=start('regular-core');
+  duel();regular.shield=false;enemyTurn();advance(2400);
+  assert(regular.shield && regular.hp===1 && !Wrath.spent());
+  hit();
+  assert.equal(regular.hp,0,'Regular Mimikyu must faint from a lethal hit');
+  assert(!Wrath.eligible(regular) && !Wrath.current() && !Wrath.choose(0));
+  assert(NightmareCastle.core && !Wrath.spent());
+
+  // In the same party, an ordinary Mimikyu must not spend Primordial Mimikyu's use.
+  const p=start('primordial-checkpoint','dev');
+  team.push(ensureMon({d:dex.find(d=>d.id==='mimikyu'),hp:70}));
+  active=1;duel();hit();advance(2400);
+  assert.equal(team[1].hp,0);
+  assert.equal(active,0);
+  assert(!Wrath.current() && !Wrath.spent());
+  // The checkpoint is marked spent before the first surge hit.
   duel();
   p.shield=false;
   enemyTurn();advance(2400);
@@ -132,7 +147,7 @@ first(function(){
   hit();frenzy();
   const checkpoint=JSON.parse(localStorage.getItem(identitySlot()));
   assert(checkpoint.extra.nightmare.spent);
-  assert.equal(checkpoint.extra.nightmare.runId,'normal-checkpoint');
+  assert.equal(checkpoint.extra.nightmare.runId,'primordial-checkpoint');
   assert.equal(checkpoint.team[0].hp,p.max,'Mid-battle state leaked into save');
   advance(120);
   assert.equal(Wrath.current().hits,1);
@@ -141,9 +156,9 @@ first(function(){
 // A fresh VM is equivalent to closing the tab mid-frenzy.
 const test=boot();
 test(function(){
-  assert(continueNamedAdventure('Ari'));
+  assert(continueNamedAdventure(DEV_TRIGGER));
   assert(NightmareCastle.core && Wrath.spent() && !Wrath.current());
-  const old=localStorage.getItem(identitySlot());
+  const devSlot=identitySlot(),old=localStorage.getItem(devSlot);
   // A stale checkpoint from the same adventure cannot reset the spent marker.
   const stale=JSON.parse(old);
   stale.extra.nightmare.spent=false;
@@ -152,11 +167,12 @@ test(function(){
   duel();hit();
   assert(!Wrath.current() && team[active].hp===0);
   // Even an identical run ID in a different save slot must be independent.
-  const p=start('normal-checkpoint','dev');
-  assert.equal(p.d.id,DEV_ID);
+  const p=start('primordial-checkpoint');
+  assert.equal(p.d.id,'mimikyu');
   assert(!Wrath.spent());
-  duel();hit();frenzy();
-  assert.equal(localStorage.getItem(saveKey),old);
+  duel();hit();
+  assert(!Wrath.current() && !Wrath.spent());
+  assert.equal(localStorage.getItem(devSlot),old);
   reset();
   advance(20000);
   assert.equal(state,'choose');
@@ -167,7 +183,7 @@ test(function(){
 
 test(function(){
   for(const status of ['BURN','POISON','CONF']){
-    const p=start('status-'+status);
+    const p=start('status-'+status,'dev');
     duel();p.status=status;
     // Confusion uses two random rolls: remain confused, then hit oneself.
     if(status==='CONF')Math.random=()=>.31;
@@ -179,7 +195,7 @@ test(function(){
     assert(!busy && menu==='moves' && !Wrath.current().frenzy);
   }
   // Starting another encounter invalidates every timer from the previous one.
-  start('cancel');duel();hit();advance(131);
+  start('cancel','dev');duel();hit();advance(131);
   duel();
   const hp=foeHP;
   advance(16000);
@@ -189,7 +205,7 @@ test(function(){
 });
 
 test(function(){
-  const p=start('normal-frenzy');
+  const p=start('normal-frenzy','dev');
   duel();hit();frenzy();
   const s=Wrath.current(), pp=JSON.stringify(p.pp), health=foeHP;
   let prior=health;
@@ -224,8 +240,9 @@ test(function(){
 test(function(){
   assert.equal(Wrath.skills.length,4);
   for(const [run,picks] of [[0,[0,1,2]],[1,[3,2,0]]]){
-    const p=start('spells-'+run,run?'dev':2);
+    const p=start('spells-'+run,'dev');
     const baseline=JSON.stringify([p.pp,p.arts,p.d.moves]);
+    if(run){p.evolved=true;ensureMon(p);assert(p.evolved && Wrath.eligible(p));}
     duel();hit();frenzy();advance(1500);
     const s=Wrath.current();
     for(const [j,i] of picks.entries()){
@@ -264,7 +281,7 @@ test(function(){
 test(function(){
   // A strike chosen before the deadline must still drain, survive the reply,
   // and leave exactly the unspent selection time after both animations end.
-  const p=start('deadline');
+  const p=start('deadline','dev');
   duel();hit();advance(1500+11990);
   assert(!Wrath.choose(4));
   assert(Wrath.choose(3));
@@ -292,7 +309,7 @@ test(function(){
 test(function(){
   // A lethal flurry ends the battle once, clears all temporary skills and
   // drains only the one point of actual damage left on the target.
-  const p=start('overkill');
+  const p=start('overkill','dev');
   duel();foeHP=1;
   hit();frenzy();advance(1499);
   assert.equal(p.hp,2);
@@ -319,4 +336,4 @@ test(function(){
   }
 });
 
-console.log('PASS v1.5: Wrath gating, regular and primordial forms, status KOs, timed flurry, drain, 4 skills, immortality, expiry, reset, reload, save isolation and '+frames+' balanced effect frames.');
+console.log('PASS v1.5: Primordial-only Wrath, regular Mimikyu exclusion, both Primordial forms, status KOs, timed flurry, drain, 4 skills, immortality, expiry, reset, reload, save isolation and '+frames+' balanced effect frames.');

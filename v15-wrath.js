@@ -16,7 +16,7 @@ const Wrath = (() => {
   attackMotion['Sin of Wrath']='sweep';
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const quiet=()=>!!reduced?.matches||!cinematicVfx;
-  const eligible=p=>p?.d?.id==='mimikyu'||p?.d?.id===DEV_ID;
+  const eligible=p=>p?.d?.id===DEV_ID;
   let session=null;
   const current=()=>session && session.seq===seq && state==='battle' && session.p===team[active] ? session : null;
   const ledger=()=>identitySlot()+'-spent-void';

@@ -204,7 +204,7 @@ const FieldUI = (() => {
       ['coins','Coins',coins,'#f3c566','Spend these at the Poké Mart in Verdant Village.']
     ];
     if(NightmareCastle.key&&!NightmareCastle.core)list.push(['key','Nightmare Key',1,'#d196ff','The Key Master’s seal. Opens the way to the Core of Void.']);
-    if(NightmareCastle.core)list.push(['core','Core of Void',1,'#ff556d',Wrath.spent()?'The Core has fallen silent.':'A pulse in the dark. Mimikyu has acquired Sin of Wrath and Vamp.']);
+    if(NightmareCastle.core)list.push(['core','Core of Void',1,'#ff556d',Wrath.spent()?'The Core has fallen silent.':'A pulse in the dark. Only Primordial Mimikyu can awaken Sin of Wrath and Vamp.']);
     return (store?[list[1],list[0],list[2],list[3]]:list).map(([id,name,count,color,description],i)=>{
       const price=martPrices[id];
       let button='',reason='';

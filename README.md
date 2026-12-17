@@ -37,7 +37,7 @@ Press **M** in the world to open the trainer menu. Use the party, storage, Poké
 
 Follow Whispering Forest into Forgotten Cave. The violet arch at the north wall leads to the Castle of Nightmare. The eastern blue flame restores the party. Walk west and press **Z** beside each Void Sentry to challenge it, then defeat the Key Master in the west wing. Return to the main hall and interact with the northern shrine to claim the Core of Void.
 
-The Core grants two traits to regular and Primordial Mimikyu. They share a single activation per saved adventure.
+The Core grants **Sin of Wrath** and **Vamp** only to Primordial Mimikyu, including its evolved form, with one activation per saved adventure. Regular Mimikyu keeps Disguise and cannot use the Berserk attacks or spend the activation.
 
 - **Sin of Wrath** interrupts the first lethal hit after the Core is claimed. The wheel glitches for 1.5 seconds while Mimikyu delivers six automatic strikes. HP cannot fall below one while Berserk is active.
 - **Vamp** restores HP from damage actually dealt, capped at full health. The automatic hits and Crimson Fang return 100%, Vein Chain returns 65% and weakens, Briar Reign returns 55% and poisons, and Wrath Eclipse returns 35%.
