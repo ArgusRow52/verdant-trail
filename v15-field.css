@@ -250,3 +250,14 @@ body:has(#v-book:not([hidden])){overflow:hidden}
  #v-notice{font-size:2.5cqw}
 }
 @media(prefers-reduced-motion:reduce){.vt *{transition:none!important;animation:none!important}}
+
+#demo-end{width:min(32rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:clamp(1.4rem,6vw,3rem);text-align:center;color:#f7f0e1;border:1px solid #927bb8;border-radius:1.05rem;background:radial-gradient(ellipse at top,#392857 0%,#181523 58%,#11131d 100%);box-shadow:0 2rem 6rem #070510d9;overflow:auto}
+#demo-end::backdrop{background:#070911cf}
+#demo-end .demo-kicker{margin:1.15rem 0 .65rem;color:#dbc1ff;font-size:.74rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+#demo-end h2{margin:.25rem 0 .9rem;font-size:clamp(1.8rem,5.5vw,2.85rem);line-height:1.06;letter-spacing:-.04em}
+#demo-note{margin:0 auto 1.65rem;color:#d7ccdf;line-height:1.5}
+#demo-continue{min-height:2.75rem;padding:.6rem 1.4rem;color:#1d1426;background:#efdaaf;border:1px solid #ffe8bd;font-weight:750}
+#demo-continue:hover{background:#fff0cf}
+#demo-continue:focus-visible{outline:2px solid #e7b8ff;outline-offset:4px}
+.demo-emblem{width:3.4rem;height:3.4rem;margin:auto;display:grid;place-items:center;border:1px solid #a98fc080;rotate:45deg;border-radius:.45rem}
+.demo-emblem span{width:1.45rem;height:1.45rem;border:1px solid #ffe0b8;background:linear-gradient(145deg,#fff0c5,#cd9adc 43%,#6944a1 66%,#261c45);box-shadow:0 0 1.4rem #dba8f496;border-radius:.2rem}

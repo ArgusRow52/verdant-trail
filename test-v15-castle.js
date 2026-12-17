@@ -4,6 +4,7 @@
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 const read = file => fs.readFileSync(require('node:path').join(__dirname,file),'utf8');
 const files = [...read('index.html').matchAll(/<script src="([^"]+\.js)"/g)].map(m=>m[1]);
+assert(read('index.html').includes('Thanks for playing the demo!'));
 const engine = files.slice(0,files.indexOf('v14-tree.js'));
 engine.push('v15-castle.js');
 let time=5000;
@@ -22,7 +23,9 @@ const noop=()=>{};
 const gradient=()=>({addColorStop:noop});
 const ctx=new Proxy({globalAlpha:1,createLinearGradient:gradient,createRadialGradient:gradient},
   {get:(o,k)=>o[k]??noop});
-const canvas=()=>({width:480,height:320,getContext:()=>ctx,addEventListener:noop,focus:noop,dataset:{}});
+const canvas=()=>({width:480,height:320,getContext:()=>ctx,addEventListener:noop,focus:noop,dataset:{},
+  open:false,showModal(){this.open=true;},close(){this.open=false;this.onclose?.();}
+});
 const realm=vm.createContext({
   document:{querySelector(k){if(!elements.has(k)) elements.set(k,canvas());return elements.get(k);},createElement:canvas},
   localStorage:{getItem:k=>slots.get(k),setItem:(k,v)=>slots.set(k,v)},
@@ -34,7 +37,7 @@ const realm=vm.createContext({
 for(const file of engine) vm.runInContext(read(file),realm,{filename:file});
 
 function scenario(){
-  const C=NightmareCastle;
+  const C=NightmareCastle,ending=document.querySelector('#demo-end');
   const reset=()=>document.querySelector('#reset').onclick();
   const at=(area,x,y)=>assert(region===area&&player.x===x&&player.y===y,
     'Expected '+area+' '+x+','+y+', got '+region+' '+player.x+','+player.y);
@@ -91,18 +94,33 @@ function scenario(){
   reset();assert(!C.key && !C.core);assert(continueNamedAdventure('Rue'));
   at('keywing',8,7);assert(C.key&&!C.core&&!worldNPCs().length);
   move('s',2);move('d',20);at('nightmare',2,9);
-  move('d',12);move('w',2);interact();dismiss();
+  move('d',12);move('w',2);interact();
+  assert(C.core && dialogue && !ending.open && !C.demoComplete);
+  assert(!checkpoint().demoComplete, 'Ending completed before the epilogue');
+  dismiss();assert(ending.open && C.demoComplete && checkpoint().demoComplete);
+  const before=[player.x,player.y];
+  move('s');assert.deepEqual([player.x,player.y],before);
+  document.querySelector('#demo-continue').onclick();
+  assert(!ending.open && !overlay && state==='world');
   const id=C.runId;
   assert(id && checkpoint().core && checkpoint().runId===id);
-  interact();dismiss();assert.equal(C.runId,id);
+  interact();dismiss();assert.equal(C.runId,id);assert(!ending.open,'Epilogue replayed unprompted');
   move('s',9);at('cave',14,2);assert(saveGame());
   reset();submitTrainerName(DEV_TRIGGER);submitPokemonName('Nox');dismiss();
   assert(!C.key && !C.core && !C.runId);
   reset();assert(continueNamedAdventure('Rue'));
-  assert(C.key && C.core && C.runId===id);
+  assert(C.key && C.core && C.runId===id && C.demoComplete && !ending.open);
+  // A save made before the demo ending can see it without refighting the boss.
+  const legacy=JSON.parse(localStorage.getItem(identitySlot()));
+  delete legacy.extra.nightmare.demoComplete;
+  localStorage.setItem(identitySlot(),JSON.stringify(legacy));
+  reset();assert(continueNamedAdventure('Rue'));assert(C.core && !C.demoComplete);
+  travel('nightmare',[14,7],true);interact();dismiss();
+  assert(ending.open && C.demoComplete && checkpoint().runId===id);
+  reset();assert(!ending.open && !C.demoComplete);
   unpackProgress({nightmare:{core:true,key:false,spent:true}});
   assert(!C.core,'Cannot restore a Core without a key');
   unpackProgress({});assert(!C.progress&&!C.key&&!C.core&&!C.runId);
 }
 vm.runInContext('('+scenario.toString()+')()',realm);
-console.log('PASS Castle of Nightmare: navigation, two guards, failed duel, retry, keyed shrine, trait persistence, party healing and save isolation.');
+console.log('PASS Castle of Nightmare: navigation, two guards, failed duel, retry, keyed shrine, demo ending, continued exploration, old save support and save isolation.');

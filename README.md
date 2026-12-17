@@ -45,6 +45,8 @@ The Core grants **Sin of Wrath** and **Vamp** only to Primordial Mimikyu, includ
 
 Use **1–6**, the arrow keys, or click a slice to select one of six temporary attacks. The wheel stays available for 12 seconds of choosing moves, with no round cap, or until the fight ends. Attack animations and enemy turns pause the countdown. The original equipment, move PP and skill tree stay intact. **Prim Dark** plays for the Key Master. When Berserk triggers, **Void Core** replaces the current music and loops if needed until the fight ends. Press **N** to mute or unmute the encounter track.
 
+Claiming the Core at the shrine ends the demo chapter with a short epilogue. Choose **Keep exploring** to return to the same save. If you claimed the Core in an older version, revisit the shrine to see the ending.
+
 The quest unlock saves in `extra.nightmare`; the charge is tracked only for the current encounter. It recharges at the start of the next battle, not when switching partners, healing or when Berserk expires. Older saves keep the Core and ignore the old adventure-wide spent flag.
 
 </details>

@@ -18,23 +18,68 @@ const NightmareCastle = (() => {
     const core = key && record.core===true;
     const id = record?.runId;
     return {seen:key || record?.seen===true, guards:key?3:(record?.guards & 3), key, core,
-      runId:core ? (typeof id==='string' && /^[a-z0-9-]{4,96}$/i.test(id) ? id : newId()) : ''};
+      runId:core ? (typeof id==='string' && /^[a-z0-9-]{4,96}$/i.test(id) ? id : newId()) : '',
+      demoComplete:core&&record?.demoComplete===true};
   }
-  let quest = restore(), encounter = null;
+  let quest = restore(), encounter = null, endingDialogue = null;
+  const ending=document.querySelector('#demo-end'),keepExploring=document.querySelector('#demo-continue');
+  const endOverlay='demo-end';
+  function leaveEnding(){
+    if(overlay===endOverlay)overlay=null;
+    keys.clear();
+    if(ending.open)ending.close();
+    c.focus({preventScroll:true});
+  }
+  keepExploring.onclick=leaveEnding;
+  ending.onclose=()=>{if(overlay===endOverlay)overlay=null;keys.clear();};
+  ending.addEventListener('cancel',event=>{event.preventDefault();leaveEnding();});
+  window.addEventListener('keydown',event=>{
+    if(!ending.open)return;
+    event.stopImmediatePropagation();
+    if(event.key==='Tab')return;
+    event.preventDefault();
+    if(!event.repeat&&['z','enter','escape',' '].includes(event.key.toLowerCase()))leaveEnding();
+  },true);
+  const oldDrawOverlay=drawOverlay;
+  drawOverlay=function(t){if(overlay!==endOverlay)oldDrawOverlay(t);};
+  const oldAdvanceDialogue=advanceDialogue;
+  advanceDialogue=function(){
+    const epilogue=endingDialogue&&dialogue===endingDialogue;
+    oldAdvanceDialogue();
+    if(!epilogue||dialogue)return;
+    endingDialogue=null;
+    quest.demoComplete=true;
+    const saved=saveGame();
+    document.querySelector('#demo-note').textContent=saved
+      ?'The Castle of Nightmare is quiet at last. The trail beyond it is still yours to explore.'
+      :'The castle is quiet. Browser storage is unavailable, so this ending was not saved.';
+    overlay=endOverlay;keys.clear();
+    ending.showModal();
+    keepExploring.focus({preventScroll:true});
+  };
+  function playEpilogue(lines){
+    showDialogue([...lines,
+      'The violet flames go out. For the first time, the hall is quiet.',
+      'Your partner stops at the doorway and turns toward the dawn.',
+      'The Core beats once. Beyond the mountains, a red light answers.']);
+    endingDialogue=dialogue;
+  }
   const pack = packProgress, unpack = unpackProgress;
   packProgress = () => ({...pack(), nightmare:{...quest}});
   unpackProgress = data => {
     unpack(data);
+    if(ending.open)leaveEnding();
     quest = restore(data.nightmare);
-    encounter = null;
+    encounter = null;endingDialogue=null;
   };
   const reset = document.querySelector('#reset'), resetGame = reset.onclick;
   reset.onclick = () => {
     resetGame();
-    if (state==='choose') {quest=restore(); encounter=null;}
+    if (state==='choose') {if(ending.open)leaveEnding();quest=restore();encounter=null;endingDialogue=null;}
   };
   function progress() {
     if(!quest.seen) return '';
+    if(quest.demoComplete) return 'Castle of Nightmare  /  Demo complete';
     if(quest.core) return 'Castle of Nightmare  /  Core of Void claimed';
     if(quest.key) return 'Nightmare Key  /  Open the northern shrine';
     return 'Castle of Nightmare  /  Seek the Key Master west';
@@ -125,16 +170,16 @@ const NightmareCastle = (() => {
       showDialogue('The blue flame restores your party’s HP, PP and senses.');
       sound(666,.2);
     } else if(n.role==='core'){
-      if(quest.core) return showDialogue('The empty shrine hums in time with your heartbeat.');
+      if(quest.demoComplete)return showDialogue('The empty shrine hums in time with your heartbeat.');
+      if(quest.core)return playEpilogue(['The Core stirs as you return to the empty shrine.']);
       if(!quest.key) return showDialogue(['A golden lock binds the Core of Void.',
         'Defeat the Key Master in the west wing.']);
       quest.core=true;
       quest.runId=newId();
-      const lines=['The Nightmare Key dissolves. You take the Core of Void.',
-        'Two names surface in the glass. Sin of Wrath. Vamp.',
-        'Somewhere inside the cloth, a second heartbeat answers.'];
+      const lines=['The Nightmare Key dissolves. You take the Core of Void.'];
+      if(developerMode)lines.push('Two names surface in the glass. Sin of Wrath. Vamp.');
       if(!saveGame()) lines.push('Storage unavailable. Save again from the trainer menu.');
-      showDialogue(lines);
+      playEpilogue(lines);
       sound(110,.5);
     } else if(n.role==='sentry' || n.role==='master') {
       const monster=n.role==='master'?boss:guard;
@@ -622,6 +667,7 @@ const NightmareCastle = (() => {
     backdrop,
     get key(){return quest.key;},
     get core(){return quest.core;},
+    get demoComplete(){return quest.demoComplete;},
     get progress(){return progress();},
     get runId(){return quest.runId;}
   };
