@@ -10,7 +10,7 @@ const scripts=[...files.slice(0,last+1),'v15-castle.js','v15-wrath-fx.js','v15-w
 const saved=new Map(), noop=()=>{};
 let frames=0;
 
-function boot(withUI=false){
+function boot(withUI=false,extra=[]){
   let time=3000;
   const timers=[],elements=new Map(),depths=[],wheelKeys=[],tracks=[];
   class AudioMock{
@@ -50,10 +50,10 @@ function boot(withUI=false){
     const parts=new Map();
     let markup='',wheelButtons=[];
     return {
-      getContext:()=>ctx,addEventListener:noop,focus:noop,dataset:{},width:480,height:320,
+      click(){this.onclick?.()},showModal(){this.open=true},close(){this.open=false;this.onclose?.()},getContext:()=>ctx,addEventListener:noop,focus:noop,dataset:{},width:480,height:320,
       append:noop,insertBefore:noop,setAttribute:noop,children:[],style:{setProperty:noop},
       classList:{toggle:noop},
-      querySelector(selector){
+      querySelector(selector){if(selector==="canvas"&&!markup.includes("<canvas"))return null;
         const match=selector.match(/^button\[data-i="(\d+)"\]$/);
         if(match)return wheelButtons[+match[1]];
         if(!parts.has(selector))parts.set(selector,element());
@@ -62,7 +62,7 @@ function boot(withUI=false){
       querySelectorAll(){return wheelButtons;},
       get innerHTML(){return markup;},
       set innerHTML(html){
-        markup=html;
+        markup=html;if(html.includes("--accent:"))this.children=Array.from(html.matchAll(/--accent:/g),element);
         wheelButtons=Array.from(html.matchAll(/<button data-i="(\d+)" class="v-mark" aria-label="([^"]+)"/g),
           ([,i,label])=>({dataset:{i},label,tagName:'BUTTON',focus:noop,classList:{toggle:noop}}));
       }
@@ -85,7 +85,7 @@ function boot(withUI=false){
   });
   const run=(src,filename='wrath scenario')=>vm.runInContext(src,env,{filename});
   const uiScripts=['v14-glyphs.js','v15-items.js','v15-field.js'];
-  scripts.concat(withUI?uiScripts:[]).forEach(file=>run(read(file),file));
+  scripts.concat(withUI?uiScripts:[],extra).forEach(file=>run(read(file),file));
   run('('+fixtures.toString()+')()');
   return fn=>run('('+fn.toString()+')()');
 }

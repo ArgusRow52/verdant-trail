@@ -1,4 +1,4 @@
-﻿/* 0.4 Battle Evolution */
+/* 0.4 Battle Evolution */
 const types={Electric:{Electric:.5,Grass:.5,Water:2,Flying:2,Ground:0,Dragon:.5},Ghost:{Ghost:2,Psychic:2,Dark:.5,Normal:0},Fairy:{Dark:2,Dragon:2,Fighting:2,Fire:.5,Poison:.5,Steel:.5},Normal:{Ghost:0,Rock:.5,Steel:.5},Steel:{Fairy:2,Rock:2,Ice:2,Fire:.5,Water:.5,Electric:.5,Steel:.5},Dark:{Ghost:2,Psychic:2,Dark:.5,Fairy:.5,Fighting:.5}};
 const moveType={'Iron Tail':'Steel','Dark Pulse':'Dark','Night Shade':'Ghost'};
 const movePP={'Thunderbolt':15,'Quick Attack':30,'Electro Ball':10,'Iron Tail':15,'Shadow Ball':15,'Lick':30,'Dark Pulse':15,'Night Shade':15,'Play Rough':10,'Shadow Claw':15,'Shadow Sneak':30,'Slash':20,'Moonblast':15,'Swift':20,'Dazzling Gleam':10};
@@ -28,7 +28,7 @@ const strike04= strike;strike=function(from,m,done){let p=from==='player'?ensure
  let sc=statusChance[m[0]];if((damage||m[2]===0&&mult>0)&&sc&&Math.random()<sc[1]){if(from==='player'&&!enemyStatus)enemyStatus=sc[0];if(from==='enemy'&&!target.status)target.status=sc[0]}
  if(damage&&spec[0]==='dash'&&target.d.id==='pikachu'&&Math.random()<.25){if(from==='player')p.status=p.status||'PAR';else enemyStatus=enemyStatus||'PAR'}
  if(damage&&target.d.id==='gengar'&&Math.random()<.15&&pp[m[0]]!==undefined)pp[m[0]]=Math.max(0,pp[m[0]]-2);
- if(typeof onPrimordialHit==='function')onPrimordialHit(from,m,p,target,damage);statusTick(from);
+ if(typeof onPrimordialHit==='function')onPrimordialHit(from,m,p,target,damage,hpBeforeHit);statusTick(from);
  if(typeof Wrath!=='undefined' && Wrath.resolve(from,m,hpBeforeHit)) return;
  sound(105,.18)},Math.round(duration*.64));
  later(()=>{if(fx!==pending)return;fx=null;done()},duration+430)};
@@ -39,11 +39,14 @@ enemyTurn=function(){if(foeHP<=0){finish(enemy.d.name+' fainted! You won!',true)
 const select04=select;select=function(i){if(state==='battle'&&!busy&&menu==='moves'&&team[active]?.d.moves[i]&&(team[active].pp[team[active].d.moves[i][0]]??0)<=0){msg='No PP left for that move!';return}select04(i)};
 window.addEventListener('keydown',e=>{if(e.code==='Space'&&state==='battle'&&fx?.from==='enemy'&&fx.move&&dodgeAt<0){dodgeAt=clamp((performance.now()-fx.start)/fx.dur)}});
 function hpNew(d,hp,max,level,status,x,y,t,key){panel(x,y,178,55);text(d.name,x+9,y+16);text('Lv. '+level,x+168,y+16,'#4f6151',10,'right');text('HP',x+9,y+35,'#4c6558',10);r(x+30,y+26,137,9,'#334c45');if(hpAnim[key]===null)hpAnim[key]=hp;hpAnim[key]+=(hp-hpAnim[key])*.14;r(x+32,y+28,133*Math.max(0,hpAnim[key]/max),5,hp/max>.5?'#58b968':hp/max>.2?'#e8bd51':'#e26a61');text(hp+' / '+max,x+167,y+47,'#536358',9,'right');if(status)text(status,x+9,y+48,'#a64d74',9)}
-battle=function(t){battleTime=t;let a=ensureMon(team[active]),f=fx?clamp((t-fx.start)/fx.dur):0,still=(typeof NoxStage!=='undefined'&&NoxStage.still(fx?.move))||(typeof Wrath!=='undefined'&&Wrath.current()&&Wrath.quiet()),impact=!still&&fx?.move&&f>.55&&f<.8,zoom=!still&&fx?.move?1+.07*Math.sin(f*Math.PI):1;
+battle=function(t){battleTime=t;let a=ensureMon(team[active]),f=fx?clamp((t-fx.start)/fx.dur):0,still=(typeof FlameStage!=='undefined'&&FlameStage.still(fx?.move))||(typeof NoxStage!=='undefined'&&NoxStage.still(fx?.move))||(typeof Wrath!=='undefined'&&Wrath.current()&&Wrath.quiet()),impact=!still&&fx?.move&&f>.55&&f<.8,zoom=!still&&fx?.move?1+.07*Math.sin(f*Math.PI):1;
  g.save();g.beginPath();g.rect(0,0,W,236);g.clip();g.translate(W/2,H/3);g.scale(zoom,zoom);g.translate(-W/2+(impact?Math.sin(f*100)*3:0),-H/3);
  let sky=g.createLinearGradient(0,-20,0,235);sky.addColorStop(0,'#cde9cd');sky.addColorStop(.65,'#e8f1d1');sky.addColorStop(1,'#a8c993');g.fillStyle=sky;g.fillRect(-25,-25,530,285);for(let i=-1;i<10;i++){ellipse(i*67,81,54,35,'#99c596');ellipse(i*67+13,91,56,28,'#b7d5a1')}r(-25,105,530,150,'#b5d29c');ellipse(352,115,88,15,'#83ae75');ellipse(352,112,81,12,'#d4e3aa');ellipse(124,218,105,17,'#80ab70');ellipse(124,215,96,13,'#d6e6a9');
  if(typeof NightmareCastle!=='undefined') NightmareCastle.backdrop(enemy.d);
+ if(typeof Flame!=='undefined' && enemy.d===Flame.boss) Flame.arena(t);
  if (fx?.move && typeof NoxStage !== 'undefined') NoxStage.backdrop(fx.move,f);
+ const flameCue=typeof FlameStage!=='undefined'&&FlameStage.lookup(fx?.move);
+ if(flameCue&&!still)FlameStage.background(flameCue,f);
  if(typeof Wrath!=='undefined') Wrath.aura(t);
  let ep=entrance?clamp((t-entrance.start)/entrance.dur):1,sc=entrance?smooth(.30,.86,ep):1;if(foeHP<=0&&!fx)sc*=.55;
  sprite(enemy.d,'front',353-62.5*sc,115-114*sc,125*sc,false,sc);let ps=a.hp<=0&&!fx?.5:1;sprite(a.d,'back',44,83+Math.sin(t/360)*1.2,160*ps,false,ps);
@@ -56,5 +59,3 @@ battle=function(t){battleTime=t;let a=ensureMon(team[active]),f=fx?clamp((t-fx.s
  const opts=menu==='moves'?a.d.moves.map(m=>m[0]+' '+(a.pp[m[0]]??0)+'PP'):menu==='bag'?['Potion ('+potions+')','Poke Ball ('+balls+')','Back']:menu==='team'?team.map((p,i)=>p.d.name+' '+p.hp+'HP'+(i===active?' *':'')):['FIGHT','BAG','POKEMON','RUN'];
  if(!busy)opts.forEach((s,i)=>{let x=12+i%2*232,y=266+Math.floor(i/2)*25;r(x,y,224,22,'#dae7ce');text('['+(i+1)+'] '+s,x+6,y+15,'#24413d',11)});else if(fx?.from==='enemy'&&fx.move)text(f>.43&&f<.65?'SPACE! DODGE':'Time SPACE before impact',460,303,'#697e69',11,'right');else text('...',460,303,'#59766a',14,'right')
 };
-
-

@@ -76,3 +76,20 @@
 **/.env.*
 **/*.key
 **/*.pem
+
+# Primordial Flame and the offline skill previews
+!/Flame-Skills.html
+!/Flame-Domains.html
+!/Sin-of-Pride.html
+!/v17-flame.js
+!/v17-flame.css
+!/v19-flame-stage.js
+!/v20-pride.js
+!/v21-flame-domain.js
+!/test-v17.js
+!/test-v18.js
+!/test-v19.js
+!/test-v20.js
+!/test-v21.js
+!/audio/flame core.mp3
+!/audio/flame keeper.mp3

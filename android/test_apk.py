@@ -18,11 +18,11 @@ def main():
             assert apk.read(name) == original.read_bytes(), f"APK contains stale asset: {name}"
             if name.endswith(".mp3"):
                 assert apk.getinfo(name).compress_type == ZIP_STORED, f"Not seekable: {name}"
-        assert len([name for name in expected if name.endswith(".png")]) == 695
-        assert len([name for name in expected if name.endswith(".mp3")]) == 2
+        assert len([name for name in expected if name.endswith(".png")]) == 714
+        assert len([name for name in expected if name.endswith(".mp3")]) == 4
         assert b"Thanks for playing the demo!" in apk.read("assets/game/index.html")
         assert b"region!=='sanctuary'" in apk.read("assets/game/v15-castle.js")
-    print(f"PASS APK archive: {len(expected)} current offline assets, two seekable MP3s and Mewtwo ending.")
+    print(f"PASS APK archive: {len(expected)} current offline assets, four seekable MP3s and Mewtwo ending.")
 
 if __name__ == "__main__":
     main()

@@ -1,0 +1,54 @@
+'use strict';
+const boot=require('./test-v15.js');
+const play=()=>boot(true,['v16-domain.js','v17-flame.js']);
+play()(function(){
+  assert(!submitTrainerName('Red-Samur'));
+  assert(submitTrainerName('Red-Ber-Serker-Ronin'));
+  assert.equal(introPhase,'pokemon');
+  assert(submitPokemonName('Cinder'));
+  const p=team[0];
+  assert.equal(trainerName,'Red-Samur');
+  assert.equal(p.d.name,'Cinder');
+  assert.equal(p.d.moves.length,6);
+  assert.equal(p.level,5);
+  dialogue=null;sample();
+    key('p');assert.equal(overlay,'nox');key('4');key('z');key('Escape');
+  assert.equal(overlay,null);assert.equal(p.flameRanks[3],1);
+  for(let i=0;i<2;i++)assert(Flame.invest(p,3,1));
+  assert(!p.d.moves.some(m=>NoxArts.byName.has(m[0])));
+  assert(!Flame.invest(p,0,1));
+  assert.equal(p.d.moves[3][2],53);
+  assert(Flame.invest(p,3,-1));
+  const step=(x,y,k)=>{player.x=x;player.y=y;keys.add(k);advance(150);walk(now());keys.clear();};
+  step(27,9,'d');assert.equal(region,'lake');
+  step(14,2,'w');assert.equal(region,'lake');dialogue=null;
+  badges=1;step(14,2,'w');assert.equal(region,'sanctuary');sample();
+  step(14,2,'w');assert.equal(region,'firecastle');dialogue=null;sample();
+  assert(!passable(14,7));assert(!passable(15,7));
+  npcInteract(worldNPCs()[0]);assert(!Flame.core);dialogue=null;
+  player.y=8;interact();assert.equal(enemy.d,Flame.boss);assert(enemy.trainer);
+  assert.equal(tracks.at(-1).src,'audio/flame keeper.mp3');sample();advance(1050);
+  p.hp=1;hit();assert(!Wrath.current());advance(4000);
+  assert(!Flame.key&&!Flame.core);assert(tracks.at(-1).paused);
+  travel('firecastle',[14,8],true);restoreMon(p);interact();advance(1050);
+  for(let i=0;i<8&&state==='battle';i++){
+    select(0);select(3);advance(800);sample();advance(5000);
+  }
+  assert(Flame.key&&!Flame.core);assert.equal(state,'world');assert(passable(14,7));
+  assert(tracks.at(-1).paused);
+  dialogue=null;player.y=5;interact();assert(Flame.core);dialogue=null;sample();
+  openOverlay('bag');sample();overlay=null;
+});
+play()(function(){
+  assert(continueNamedAdventure('Red-Ber-Serker-Ronin'));
+  assert.equal(trainerName,'Red-Samur');assert(Flame.core);assert.equal(team[0].nickname,'Cinder');
+  assert.equal(team[0].flameRanks[3],2);
+  duel();hit();assert.equal(fx.move,'Sin of Pride');sample();
+  assert.equal(tracks.at(-1).src,'audio/flame core.mp3');
+  advance(1500);sample();assert.equal(Wrath.current().skills[3].power,78);
+  assert(Wrath.choose(3));advance(600);sample();advance(20000);
+  assert(!Wrath.current());assert(tracks.at(-1).paused);
+  reset();assert(!Flame.core);assert(!dex.some(d=>d.id==='primordial-charizard'));
+  assert(submitTrainerName(DEV_TRIGGER));assert(submitPokemonName('Nox'));assert.equal(trainerName,'Neox');
+});
+console.log('PASS Flame unlock, skills, route, boss, loss, key, altar, save, Pride, music and reset.');

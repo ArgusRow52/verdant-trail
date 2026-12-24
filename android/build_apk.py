@@ -43,7 +43,7 @@ def asset_list():
     local_refs = {ref for ref in local_refs if ":" not in ref and not ref.startswith("#")}
     refs = {ROOT / ref for ref in local_refs}
     refs.update((ROOT / "sprites").rglob("*.png"))
-    refs.update(ROOT / "audio" / name for name in ("void-core.mp3", "prim-dark.mp3"))
+    refs.update(ROOT / "audio" / name for name in ("void-core.mp3", "prim-dark.mp3", "flame keeper.mp3", "flame core.mp3"))
     refs.add(index)
     for ref in sorted(refs):
         if not ref.is_file() or not ref.resolve().is_relative_to(ROOT):

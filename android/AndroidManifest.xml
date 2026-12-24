@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.neox.verdanttrail.demo" android:versionCode="2" android:versionName="1.6-demo">
+    package="org.neox.verdanttrail.demo" android:versionCode="3" android:versionName="2.1-demo">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
     <application android:label="Verdant Trail Demo" android:icon="@drawable/ic_verdant"
         android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false"

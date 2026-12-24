@@ -69,9 +69,9 @@ const FieldUI = (() => {
     return p.d.moves.map(m=>{
       const [name,,power]=m,art=NoxArts.byName.get(name);
       const type=art?art.branch:moveElement(m,p);
-      const icon=art?sign(art):symbol(({'Quick Attack':'run',Slash:'fight','Shadow Claw':'fang',Swift:'fairy','Shadow Sneak':'dark'})[name]||type.toLowerCase());
+      const icon=art?sign(art):symbol(({'Quick Attack':'run',Slash:'fight','Shadow Claw':'fang',Swift:'fairy','Shadow Sneak':'dark'})[name]||(type==='Primordial Flame'?Flame.book.get(name)?.glyph||'flame':type.toLowerCase()));
       const eff=effectiveness(m,p,enemy.d);
-      const description=art?.description||standard[name]||'Strike with '+type+' energy.';
+      const description=art?.description||(typeof Flame!=='undefined'&&Flame.details[name])||standard[name]||'Strike with '+type+' energy.';
       return {name,power,type,icon,description,eff,cost:(p.pp[name]??0)+' / '+(movePP[name]||15)+' PP',disabled:!(p.pp[name]>0)};
     });
   }
@@ -138,7 +138,9 @@ const FieldUI = (() => {
   function battleUI(t) {
     const p=team[active],s=Wrath.current(),frenzy=!!s?.frenzy;
     stats('foe',enemy.d.name,foeLevel,foeHP,foeMax,enemyStatus||enemy.d.type);
-    stats('lead',p.d.name,p.level,p.hp,p.max,s?'Immortal':p.status||p.d.type);
+    const flame=p.d.id==='primordial-charizard'?Flame.meter(p):null;
+    const label=flame?'Pride '+flame.pride+'/5'+(flame.guard?' · Guard':'')+(p.status?' · '+p.status:''):p.status||p.d.type;
+    stats('lead',p.d.name,p.level,p.hp,p.max,s?'Immortal':label);
     command.hidden=busy||menu!=='root';
     const message=msg;
     const dodge=fx?.from==='enemy'&&fx.move;
@@ -165,7 +167,7 @@ const FieldUI = (() => {
       const pulse=Math.max(0,s.hits-1)%actions.length;
       if(frenzy&&!Wrath.quiet() && hot!==pulse) showAction(pulse);
       const left=frenzy?clamp((t-s.start)/Wrath.surgeMs):clamp((s.until-t)/Wrath.limit);
-      $('#v-meter strong').textContent=frenzy?'Sin of Wrath  ·  '+s.hits+' / 6':
+      $('#v-meter strong').textContent=frenzy?(p.d.id==='primordial-charizard'?'Sin of Pride':'Sin of Wrath')+'  ·  '+s.hits+' / 6':
         'Berserk  ·  '+(left*12).toFixed(1)+' s';
       $('#v-meter i').style.width=left*100+'%';
     }
@@ -205,6 +207,10 @@ const FieldUI = (() => {
       ['stone','Thunder Stone',thunderStones,'#ebce67','Evolve a lead Pikachu into Raichu outside battle.'],
       ['coins','Coins',coins,'#f3c566','Spend these at the Poké Mart in Verdant Village.']
     ];
+    if(typeof Flame!=='undefined'){
+      if(Flame.key&&!Flame.core)list.push(['firekey','Fire Key',1,'#ffb557','Unlock the Altar of Fire at the north end of the castle.']);
+      if(Flame.core)list.push(['firecore','Fire Core',1,'#ff6724',Wrath.spent()?'Spent until the next battle.':'Charizard awakens Sin of Pride on a fatal hit once per battle.']);
+    }
     if(NightmareCastle.key&&!NightmareCastle.core)list.push(['key','Nightmare Key',1,'#d196ff','The Key Master’s seal. Opens the way to the Core of Void.']);
     if(NightmareCastle.core)list.push(['core','Core of Void',1,'#ff556d',Wrath.spent()?'The Core is spent for this battle. It recharges next battle.':'Ready. Primordial Mimikyu can awaken Sin of Wrath and Vamp once per battle.']);
     return (store?[list[1],list[0],list[2],list[3]]:list).map(([id,name,count,color,description],i)=>{
@@ -279,14 +285,14 @@ const FieldUI = (() => {
     const {p,d,seen,item,name}=v;
     book.style.setProperty('--tone',v.color);
     const rank=item?'× '+v.count:p.level?'Lv. '+p.level:'#'+String(i+1).padStart(3,'0');
-    const sub=item?(view==='shop'?'In bag · '+v.count:v.id==='core'||v.id==='key'?'Key item':v.id==='coins'?'Currency':v.id==='stone'?'Evolution':v.id==='potion'?'Medicine':'Capture'):seen?(d.id===DEV_ID?d.title:d.type):'Undiscovered';
-    const trait=seen && Wrath.eligible(p) && NightmareCastle.core;
+    const sub=item?(view==='shop'?'In bag · '+v.count:['core','key','firekey','firecore'].includes(v.id)?'Key item':v.id==='coins'?'Currency':v.id==='stone'?'Evolution':v.id==='potion'?'Medicine':'Capture'):seen?(d.id===DEV_ID?d.title:d.type):'Undiscovered';
+    const pride=d?.id==='primordial-charizard';const trait=seen && Wrath.eligible(p) && (pride?Flame.core:NightmareCastle.core);
     const detail=item?`<p>${v.description}</p>
       ${i===0&&view==='bag'?'<span>'+safe(team[active].d.name)+' · '+team[active].hp+' / '+team[active].max+' HP</span>':''}`:
       seen?`<p>${safe(p.level?abilities[d.id]||d.type:hints[d.type]||d.type)}</p>
         ${p.level?`<div class="v-detail-hp">${p.hp} / ${p.max} HP ${safe(p.status||'')}<div class="life"><i></i></div></div>`:
           `<span>Base HP ${d.hp} &nbsp; · &nbsp; ${safe(abilities[d.id]||d.type)}</span>`}
-        ${trait?'<span class="v-traits">Sin of Wrath · Vamp'+(Wrath.spent()?' · Spent this battle':'')+'</span>':''}
+        ${trait?'<span class="v-traits">'+(pride?'Sin of Pride':'Sin of Wrath')+' · Vamp'+(Wrath.spent()?' · Spent this battle':'')+'</span>':''}
         ${!p.level&&view==='dex'?'':`<div class="v-tricks">${d.moves.map(m=>'<span>'+safe(m[0])+'</span>').join('')}</div>`}`:
         '<p>Encounter this Pokémon to reveal its entry.</p>';
     inspect.innerHTML=`

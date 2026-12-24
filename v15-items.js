@@ -185,6 +185,12 @@ const relicAtlas15 = (() => {
     <path d="M28 59L20 53Q18 76 43 80L33 71 36 65Z M72 59L80 53Q82 76 57 80L67 71 64 65Z" fill="url(#@onyx)" stroke="#bc71cb" stroke-width="1.5"/>
     <path d="M20 44L12 37 17 47 28 51M80 44L88 37 83 47 72 51" fill="#ff97c7"/>
     ${jewel(50,81,6)}${glint(69,34,.71,'#ffccc5')}${glint(35,53,.52,'#fff')}${glint(16,28,.47,'#eccaff')}`);
+  const fireGold=metal('fireGold','8a2619 ff9034 fff8ad f9952a 962522')+halo('burn','ff5817');
+  const flameGem=`<path d="M48 5 Q77 25 66 46 L79 30 C113 92 45 108 20 73 Q7 56 31 28 L34 47 Q52 31 48 5Z" fill="url(#@fireGold)" stroke="#ffc468" stroke-width="2"/>
+    <path d="M51 29 Q56 47 70 59 Q78 84 50 87 Q21 82 32 57 L39 64Z" fill="#bd2416"/>
+    <path d="M51 45L62 68 50 84 40 67Z" fill="#fff097"/>`;
+  add('firecore',fireGold,glow('burn',50,50,49)+flameGem+glint(64,29,9));
+  add('firekey',fireGold,glow('burn',43,39,38)+`<g transform="rotate(36 50 50)"><path d="M45 31H55V76H67V83H56V89H64V96H45Z" fill="url(#@fireGold)" stroke="#ffda80" stroke-width="2"/><g transform="translate(23 0) scale(.54)">${flameGem}</g></g>`);
   let serial=0;
   return id => (atlas[id] || '').replaceAll('@','vt-relic-'+(++serial)+'-');
 })();

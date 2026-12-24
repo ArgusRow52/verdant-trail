@@ -18,7 +18,11 @@ const Wrath = (() => {
   attackMotion['Sin of Wrath']='sweep';
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const quiet=()=>!!reduced?.matches||!cinematicVfx;
-  const eligible=p=>p?.d?.id===DEV_ID;
+  const fire=p=>p?.d?.id==='primordial-charizard';
+  const eligible=p=>p?.d?.id===DEV_ID||fire(p);
+  const title=p=>fire(p)?'Sin of Pride':'Sin of Wrath';
+  const ready=p=>fire(p)?Flame.core:NightmareCastle.core;
+  const loadout=p=>skills.map(k=>fire(p)?Flame.skill(p,k.i,true):tree.skill(p,k.i));
 
   // Six permanent paths alter only the temporary moves. Save stable node IDs on
   // the partner (packMon already carries custom fields), never the derived stats.
@@ -65,7 +69,7 @@ const Wrath = (() => {
         byId.set(id,node);
       });
     });
-    const available=p=>eligible(p)&&NightmareCastle.core;
+    const available=p=>!fire(p)&&eligible(p)&&NightmareCastle.core;
     const budget=p=>available(p)?Math.min(18,3+Math.max(0,Math.floor(p.level||5)-5)):0;
     function sync(p){
       if(!available(p))return [];
@@ -129,7 +133,7 @@ const Wrath = (() => {
     return {nodes,byId,available,budget,points,sync,knows,connected,canLearn,learn,canRefund,refund,skill};
   })();
   let session=null,spentEncounter=null,themeEncounter=null,theme=null,themeEnabled=true,themeNeedsGesture=false;
-  const themeSources={berserk:'audio/void-core.mp3',keyMaster:'audio/prim-dark.mp3'};
+  const themeSources={pride:'audio/flame core.mp3',guardian:'audio/flame keeper.mp3',berserk:'audio/void-core.mp3',keyMaster:'audio/prim-dark.mp3'};
   const themeTracks=new Map();
   function musicActive(){return state==='battle'&&themeEncounter===seq;}
   function playTheme(){
@@ -183,7 +187,7 @@ const Wrath = (() => {
     return state==='battle' && spentEncounter===seq;
   }
   function consume() {
-    if(state!=='battle'||!NightmareCastle.core||spent())return false;
+    if(state!=='battle'||!ready(team[active])||spent())return false;
     spentEncounter=seq;
     return true;
   }
@@ -199,19 +203,23 @@ const Wrath = (() => {
     } catch {}
   }
   function expire() {
+    if(fire(session?.p)){
+      stopTheme();
+      if(enemy.d===Flame.boss)startTheme('guardian');
+    }
     session=null;
     menu='root';
-    msg='The wrath subsides. Your usual moves return.';
+    msg='Berserk subsides. Your usual moves return.';
   }
   function resume(){
     const s=current();
     if(!s || s.frenzy || busy) return;
     if(s.left<=0){expire();return;}
     // Freeze the displayed power and its conditions through the damage tick.
-    s.skills=skills.map(k=>tree.skill(s.p,k.i));
+    s.skills=loadout(s.p);
     s.until=performance.now()+s.left;
     menu='moves';
-    msg='Sin of Wrath  /  Choose a Berserk skill.';
+    msg=title(s.p)+'  /  Choose a Berserk skill.';
     const deadline=s.until;
     later(()=>{
       if(current()===s && !busy && s.until===deadline) expire();
@@ -225,12 +233,12 @@ const Wrath = (() => {
   }
   function awaken(p) {
     const s=session={p,seq,start:performance.now(),frenzy:true,left:limit,until:0,hits:0,healed:0};
-    s.skills=skills.map(k=>tree.skill(p,k.i));
+    s.skills=loadout(p);
     p.status='';p.hp=1;
     busy=true;menu='moves';keys.clear();
-    fx={from:'player',type:'primordial',move:'Sin of Wrath',start:s.start,dur:surgeMs};
-    msg='Sin of Wrath  /  Control lost!';
-    startTheme('berserk');
+    fx={from:'player',type:'primordial',move:title(p),start:s.start,dur:surgeMs};
+    msg=title(p)+'  /  Control lost!';
+    startTheme(fire(p)?'pride':'berserk');
     for(let i=0;i<6;i++){
       later(()=>{
         if(s!==current() || !s.frenzy) return;
@@ -242,7 +250,7 @@ const Wrath = (() => {
         const hit=ward?0:Math.min(foeHP,Math.max(1,Math.round(foeMax*(.022+.004*(i%3)))));
         foeHP-=hit;
         s.healed+=drain(p,hit,1);
-        msg='Sin of Wrath  /  '+s.hits+' hits  /  Vamp +'+s.healed+' HP';
+        msg=title(p)+'  /  '+s.hits+' hits  /  Vamp +'+s.healed+' HP';
       },120+i*240);
     }
     later(()=>{
@@ -297,12 +305,14 @@ const Wrath = (() => {
   function aura(t){
     const s=current();
     if(!s) return;
+    if(fire(s.p))return Flame.aura(t);
     if(quiet()) vshade('#460925',.5);
     else WrathFX.aura(Math.max(0,t-s.start));
   }
   function effect(f) {
     const s=current();
     if(!s || fx?.from!=='player') return false;
+    if(fire(s.p))return false;
     const skill=skills.find(k=>k.name===fx.move);
     if(!s.frenzy && !skill) return false;
     g.save(); g.beginPath();g.rect(0,0,480,235);g.clip();
@@ -323,6 +333,7 @@ const Wrath = (() => {
     session=null;stopTheme();
     const result=baseBegin(...args);
     if(state==='battle'&&enemy?.trainer&&enemy.d.id==='key-master')startTheme('keyMaster');
+    if(state==='battle'&&enemy?.trainer&&enemy.d.id==='fire-guardian')startTheme('guardian');
     return result;
   };
   const resetButton=document.querySelector('#reset'),baseReset=resetButton.onclick;

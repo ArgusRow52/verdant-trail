@@ -10,6 +10,10 @@ The supplied source files were taken from the owner's existing local Downloads a
 | Sylveon | sylveon.zip | models/sylveon |
 | Poké Ball | pokemon-basic-pokeball.zip | models/pokeball |
 | Primordial Mimikyu forms | Owner-supplied Meshy textured FBX exports (unsuffixed, (1), (2)) | blender/primordial-meshy-stage-0.blend through stage-2.blend; sprites/primordial-meshy |
+| Primordial Charizard | Supplied Inferno Wyrm model | sprites/flame/dragon-*.png |
+| Fire Guardian and sword | Supplied Infernal Sentinel and Emberfang models | sprites/flame/guardian-*.png and blade.png |
+| Fire Guardian theme | Supplied flame keeper.mp3 | audio/flame keeper.mp3 |
+| Sin of Pride theme | Supplied flame core.mp3 | audio/flame core.mp3 |
 | Void Core battle theme | Owner-supplied void core.mp3 | audio/void-core.mp3 |
 | Key Master battle theme | Owner-supplied Prim Dark.mp3 | audio/prim-dark.mp3 |
 

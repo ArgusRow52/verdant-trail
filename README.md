@@ -1,4 +1,4 @@
-# Verdant Trail v1.6 — editable development project
+# Verdant Trail v2.1 — editable development project
 
 Private, noncommercial Pokémon-inspired fan RPG prototype. The game is a browser-based JavaScript/Canvas application with model-rendered sprites, procedural animation, synthesized audio and a cinematic VFX system. No ROM or emulator is required.
 
@@ -18,6 +18,14 @@ python -m http.server 8080 --bind 127.0.0.1
 ```
 
 Open http://127.0.0.1:8080 in your browser. Use the same URL each session for consistent browser-local saves. Saves are local to a browser profile and origin; they are not synced by Git. The original PC's existing browser saves are intentionally excluded.
+
+## Primordial Flame in v2.1
+
+The Red-Samur adventure has its own save slot. Earn the Verdant Badge and go east from the route to Moonlight Lake, then north through the sanctuary to the Castle of Fire. Defeat the Fire Guardian and use its key at the altar.
+
+Press **P** to choose six attacks from the dragon tree. **E** switches to Sin of Pride, which has six Berserk attacks and 18 upgrades. The Fire Core unlocks this tree. Normal and Berserk upgrades use separate points.
+
+Press **D** in either tree to compare both Domain Expansions. In combat, **Q** casts Zenith Inferno. Crownfall occupies slot **6** during Berserk. Open `Flame-Skills.html`, `Sin-of-Pride.html` or `Flame-Domains.html` locally to preview animations outside the game.
 
 ## Controls
 
@@ -149,6 +157,11 @@ node test-v15.js
 node test-v16-slots.js
 node test-v16-wrath.js
 node test-v16-domain.js
+node test-v17.js
+node test-v18.js
+node test-v19.js
+node test-v20.js
+node test-v21.js
 node android/test_touch.js
 ```
 
